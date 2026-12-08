@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Line Management Annual Dinner 2026 Games</title>
+<style>
+:root{--bg:#231651;--ink:#14092e;--pink:#ff4f9a;--sun:#ffd23f;--mint:#2de2b0;--sky:#4cc9f0;--paper:#fffdf7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:520px;margin:0 auto;padding:18px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h1{color:var(--sun);font-size:1.7rem;line-height:1;margin:.3em 0 .15em;letter-spacing:-.02em;text-shadow:3px 3px 0 var(--pink)}
+h2{margin:.2em 0;font-size:1.35rem}
+.sub{color:#d9d0ff;margin:0 0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#fff;position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0}
+.back{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:12px 18px;min-height:46px;color:var(--ink);box-shadow:0 4px 0 var(--ink);font-weight:700}
+.back:active,.btn:active,.acc:active,.gcard:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.who{font-weight:700}
+.accs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acc{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:10px;box-shadow:0 5px 0 var(--ink);text-align:left;font-weight:700;min-height:62px}
+.av{flex:none;width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-weight:900}
+.acc small{display:block;font-weight:400;opacity:.65}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:0 6px 0 var(--ink);text-align:left}
+.gcard .ic{font-size:2rem;width:56px;height:56px;border-radius:16px;border:3px solid var(--ink);display:grid;place-items:center;flex:none}
+.gcard b{display:block;font-size:1.1rem}
+.gcard span.s{opacity:.7;font-size:.9rem}
+.gcard .st{margin-left:auto;font-size:1.5rem}
+.gcard.final{background:var(--sun)}
+.gcard.done{background:#d6fff2}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px;box-shadow:0 6px 0 var(--ink);margin-bottom:14px}
+.tip{color:#fff;margin:0 0 12px;font-weight:700}
+.card .tip{color:var(--ink)}
+.btn{background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:16px;padding:13px 20px;font-weight:900;font-size:1.05rem;box-shadow:0 5px 0 var(--ink)}
+.btn.alt{background:var(--sun);color:var(--ink)}
+.btn.full{width:100%}
+input[type=text],input[type=number],input[type=password]{width:100%;font:inherit;font-size:1.2rem;font-weight:700;padding:12px;border:3px solid var(--ink);border-radius:14px;background:#fff;margin-bottom:10px;text-align:center}
+input:focus-visible,button:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mc{aspect-ratio:1;border:3px solid var(--ink);border-radius:14px;background:var(--sky);font-size:1.9rem;font-weight:900;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center}
+.mc.up{background:#fff}.mc.done{background:var(--mint)}
+.hud{display:flex;justify-content:space-between;color:#fff;font-weight:900;font-size:1.2rem;margin-bottom:8px}
+#arena{position:relative;height:340px;background:var(--ink);border:3px solid var(--sun);border-radius:20px;overflow:hidden}
+.star{position:absolute;width:64px;height:64px;border:0;background:none;font-size:2.8rem;padding:0;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pad{aspect-ratio:1.3;border:3px solid var(--ink);border-radius:22px;opacity:.55;box-shadow:0 5px 0 var(--ink);transition:opacity .1s,transform .1s}
+.pad.lit{opacity:1;transform:scale(1.04);filter:brightness(1.25)}
+.scr{font-size:2.2rem;font-weight:900;letter-spacing:.35em;text-align:center;margin:6px 0 14px;color:var(--ink)}
+.clue{text-align:center;background:var(--sun)}
+.clue .big{font-size:3.2rem;font-weight:900;margin:.1em 0}
+.eq{font-size:1.5rem;font-weight:900;text-align:center;margin:8px 0;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.chip{border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-weight:900;background:#fff}
+.chip.on{background:var(--mint)}
+.msg{min-height:1.4em;font-weight:700;text-align:center;margin:4px 0 10px;color:var(--ink)}
+.msg.ok{color:#087a5a}.msg.no{color:#c4134f}
+details{margin:6px 0 12px}summary{font-weight:700;cursor:pointer}
+.code{font-size:4.5rem;font-weight:900;text-align:center;letter-spacing:.06em;margin:.1em 0;text-shadow:3px 3px 0 var(--pink)}
+.conf{position:fixed;top:-40px;font-size:1.8rem;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+table{width:100%;border-collapse:collapse;font-size:.85rem;background:#fff}
+th,td{border:2px solid var(--ink);padding:5px;text-align:center}
+.kb{border:3px solid var(--ink);border-radius:14px;background:#fff;font-weight:900;font-size:1.3rem;padding:14px 0;box-shadow:0 4px 0 var(--ink)}.kb.op{background:var(--sun)}.kb.eq{background:var(--mint)}.kb:active{transform:translateY(3px);box-shadow:none}
+.pbar{height:16px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;margin-bottom:10px}.pbar>div{height:100%;background:var(--sun);transition:width .2s}
+@media(max-width:460px){.accs{grid-template-columns:1fr}h2{font-size:1.2rem}#arena{height:min(340px,50vh)!important}}
+.tg{min-width:136px;border:3px solid var(--ink);border-radius:14px;padding:12px 8px;font-weight:900;box-shadow:0 4px 0 var(--ink)}.tg.on{background:var(--mint)}.tg.off{background:#ff8fa3}.tg:active{transform:translateY(3px);box-shadow:none}
+.fade{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ============ ORGANISER SETTINGS — EDIT THIS PART ============ */
+const CONFIG = {
+  eventName: "Line Management Annual Dinner 2026",
+  adminPin: "2026",              // admin PIN (tap the title 5 times). Change it, and set the same ADMIN_PIN on the server
+  salt: "lmdinner2026",
+  names: [
+    "Fathilatul Zakimi, Muhammad Firdaus",
+    "Mohd Saleh, Mohd Faisal Amiruddin",
+    "Rusaini, Nur Aina Najihah",
+    "Subramanian, Niranjanah",
+    "Yong, Joanne Yi Ming",
+    "Azmi, Muhammad Afiq",
+    "Chan, Simon Yew Meng",
+    "Khew, Denise Jie Yi",
+    "Kuan, Chi Hng",
+    "Lee, Rachel Xhi Qing",
+    "Lee, Ti Soon",
+    "Lim, Zi Jie",
+    "Rajah, Myra Isabelle",
+    "Shahul Hamid, Shahrul Hussain",
+    "Tan, Ee Lyn",
+    "Tan, Hong Giap",
+    "Tan, Qi Yun",
+    "Tong, Zi Chen",
+    "Wong, Annie",
+    "Amran, Mohamad Ammar",
+    "Tan, Siew Siew",
+    "Tan, Soo Phing",
+    "Wong, Mi-Ann",
+    "Yeoh, Swee Yean"
+  ],
+  notAttending: [                // these people get their answer straight away, no games
+    "Mohd Saleh, Mohd Faisal Amiruddin",
+    "Azmi, Muhammad Afiq",
+    "Lee, Rachel Xhi Qing",
+    "Lee, Ti Soon",
+    "Rajah, Myra Isabelle",
+    "Tan, Qi Yun",
+    "Wong, Mi-Ann"
+  ],
+  presents: {},                  // optional per-name present text
+  defaultPresent: "Show this screen to the organiser and collect the present with this number!",
+  notAttendText: "You are not attending the dinner, so here is your answer straight away. The organiser will arrange your present."
+};
+/* ============================================================== */
+
+const $ = (s, e = document) => e.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const app = $("#app");
+const OFFLINE = false;   // the offline backup copy has this set to true
+let NET = false;
+const ping = () => Promise.race([fetch("api/col/wins").then(r => r.ok).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]);
+const COLORS = ["#ff4f9a","#ffd23f","#2de2b0","#4cc9f0","#ff9f43","#b794f6"];
+
+/* ---- storage (works offline; falls back to memory) ---- */
+const mem = {};
+const sget = k => { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } };
+const sset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } };
+const sdel = k => { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } };
+
+/* ---- timers cleaned up on every screen change ---- */
+const T = { list: [],
+  timeout(f, ms) { const id = setTimeout(f, ms); this.list.push(["t", id]); return id; },
+  every(f, ms) { const id = setInterval(f, ms); this.list.push(["i", id]); return id; },
+  stop() { this.list.forEach(([k, id]) => k === "t" ? clearTimeout(id) : k === "i" ? clearInterval(id) : id()); this.list = []; } };
+
+/* ---- per-person secrets, derived from the name ---- */
+function hash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let CFG = null;   // shared settings saved by the admin on the server
+async function loadCfg(){ if (OFFLINE) return; try { const r = await jf("api/doc/cfg/state"); if (r.data) { CFG = r.data; if (Array.isArray(CFG.na)) CONFIG.notAttending = CFG.na; } } catch (e) {} }
+async function saveCfg(mutate){
+  const nums = {}; CONFIG.names.forEach(n => nums[n] = secrets(n).answer);
+  const st = { na: CONFIG.notAttending.slice(), nums, ep: (CFG && CFG.ep) || 0 }; mutate(st);
+  await jf("api/doc/cfg/state?pin=" + encodeURIComponent(CONFIG.adminPin), { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ data: st, merge:false }) });
+  CFG = st; CONFIG.notAttending = st.na;
+}
+const notAtt = n => CONFIG.notAttending.includes(n);
+function secrets(name){
+  const pr = rng(hash(CONFIG.salt + "|perm")), sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(pr() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const att = CONFIG.names.filter(n => !notAtt(n)), non = CONFIG.names.filter(notAtt);
+  const pa = sh(att.map((_, i) => i + 1)), pn = sh(non.map((_, i) => att.length + i + 1));   // attendees 1..N, others after
+  const t = (CFG && CFG.nums && CFG.nums[name]) || (notAtt(name) ? pn[non.indexOf(name)] : pa[att.indexOf(name)]);
+  const r = rng(hash(CONFIG.salt + "|" + name));
+  const A = 1 + Math.floor(r()*9), B = 1 + Math.floor(r()*9), C = 1 + Math.floor(r()*9);
+  const k = 2 + Math.floor(r()*3), D = 2 + Math.floor(r()*9), E = 1 + Math.floor(r()*3);
+  const F = 4*E*k*k*k + 3*A*k*k + 2*B*k + C - t;
+  return { A, B, C, k, D, E, F, answer: t, number: t };
+}
+const CLUE_KEYS = ["A","B","C","k","E","F"];
+
+/* ---- progress ---- */
+let me = null, S = null, prog = null;
+const pkey = n => "ugift:" + CONFIG.salt + ":" + n;
+function loadProg(n){ const ep = (CFG && CFG.ep) || 0; try { const p = JSON.parse(sget(pkey(n))); if (p && p.done && (p.ep || 0) === ep) return p; } catch (e) {} return { done:[false,false,false,false,false,false], solved:false, ep }; }
+const saveProg = () => sset(pkey(me), JSON.stringify(prog));
+const progOf = n => loadProg(n);
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ============ SCREENS ============ */
+let taps = 0;
+function showAccounts(){
+  T.stop(); me = null; taps = 0;
+  app.innerHTML = `<div class="fade"><h1 id="ttl">🎉 Line Management Annual Dinner 2026 Games</h1>
+  <p class="sub">${esc(CONFIG.eventName)} · Tap your name to start</p>
+  <input id="srch" type="text" placeholder="🔍 Search your name" style="text-align:left"><div class="accs">${CONFIG.names.map((n,i)=>{const p=progOf(n);const c=p.done.filter(Boolean).length;
+    return `<button class="acc" data-i="${i}"><span class="av" style="background:${COLORS[i%COLORS.length]}">${esc(n.trim().charAt(0).toUpperCase())}</span><span>${esc(n)}<small>${notAtt(n)?"Not attending":p.solved?"🎁 Gift unlocked":c+"/6 clues"}</small></span></button>`}).join("")}</div></div>`;
+  app.querySelectorAll(".acc").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  $("#srch").oninput = e => { const q = e.target.value.toLowerCase(); app.querySelectorAll(".acc").forEach(b => b.style.display = b.textContent.toLowerCase().includes(q) ? "" : "none"); };
+  $("#ttl").onclick = () => { if (++taps >= 5) { taps = 0; showAdminLogin(); } };
+}
+
+async function pick(i){ await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2000))]); me = CONFIG.names[i]; S = secrets(me); prog = loadProg(me); if (notAtt(me)) { prog.solved = true; showPresent(false); } else showHub(); }
+
+const GAMES = [
+  { t:"Memory Match", s:"Find all 10 pairs", ic:"🧠", col:"var(--sky)", run:gMemory },
+  { t:"Star Catcher", s:"Collect 50 points, dodge the bombs!", ic:"⭐", col:"var(--sun)", run:gStar },
+  { t:"Word Scramble", s:"Unscramble 8 words", ic:"🔤", col:"var(--mint)", run:gWord },
+  { t:"Guess the Flag", s:"10 flags, with picture hints", ic:"🚩", col:"var(--pink)", run:gFlag },
+  { t:"Tic Tac Toe", s:"Win vs a friend or the bot", ic:"❌", col:"var(--mint)", run:gTtt },
+  { t:"Rock Paper Scissors", s:"Online: beat 4 different teammates", ic:"✌️", col:"var(--sun)", run:gRps, alt:gOdd, at:"Odd One Out", as:"Spot the odd emoji (10 rounds)" }
+];
+
+function showHub(){
+  T.stop();
+  const n = prog.done.filter(Boolean).length;
+  app.innerHTML = `<div class="fade">
+  <div class="top"><button class="back" id="bk">← Names</button><span class="who">Hi ${esc(me)}! 👋</span></div>
+  <h1>Your quest</h1><p class="sub">Win all 6 games. Each one gives you a clue for the final math question.</p>
+  ${GAMES.map((g,i)=>`<button class="gcard ${prog.done[i]?"done":""}" data-i="${i}"><span class="ic" style="background:${g.col}">${g.ic}</span><span><b>Game ${i+1}: ${OFFLINE&&g.at||g.t}</b><span class="s">${prog.done[i]?"Clue collected — tap to see it":(OFFLINE&&g.as||g.s)}</span></span><span class="st">${prog.done[i]?"✅":"▶️"}</span></button>`).join("")}
+  <button class="gcard final ${prog.solved?"done":""}" id="fin"><span class="ic" style="background:#fff">🔐</span><span><b>Final: Math Lock</b><span class="s">${prog.solved?"Gift unlocked — tap to see it":(n===6?"All clues ready. Solve it!":n+"/6 clues collected")}</span></span><span class="st">${prog.solved?"🎁":"🔒"}</span></button></div>`;
+  $("#bk").onclick = showAccounts;
+  app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
+  $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
+}
+
+async function startGame(i){
+  T.stop(); const g = GAMES[i]; let run = g.run, title = g.t, fb = false;
+  if (g.alt && (OFFLINE || !(NET = await ping()))) { run = g.alt; title = g.at; fb = !OFFLINE; }
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button><span class="who">Game ${i+1}: ${title}</span></div>${fb ? '<p class="tip">The online server is not reachable, so here is the offline backup game 🙂</p>' : ""}<div id="stage"></div></div>`;
+  $("#bk").onclick = showHub;
+  run($("#stage"), () => { T.stop(); prog.done[i] = true; saveProg(); setTimeout(() => showClue(i, true), 350); });
+}
+
+function showClue(i, fresh){
+  T.stop();
+  const key = CLUE_KEYS[i], val = S[key];
+  const what = [`the number <b>A</b> in the final equation`,`the number <b>B</b> in the final equation`,`the number <b>C</b> in the final equation`,`the number <b>k</b> you will plug in`,`the number <b>E</b> (it sits in front of x⁴)`,`the number <b>F</b> to subtract at the very end`][i];
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
+  <div class="card clue"><h2>${fresh?"🎉 You won! Clue "+(i+1)+" unlocked":"Clue "+(i+1)}</h2><p>This is ${what}:</p><div class="big">${key} = ${val}</div><p class="tip">Remember it, or come back here any time.</p></div>
+  <button class="btn full" id="go">${fresh?"Continue":"Back to quest"}</button></div>`;
+  $("#bk").onclick = showHub; $("#go").onclick = showHub;
+  if (fresh) confetti(24);
+}
+
+function showFinal(){
+  T.stop();
+  const chips = CLUE_KEYS.map((k,i)=>`<span class="chip ${prog.done[i]?"on":""}">${k} = ${prog.done[i]?S[k]:"?"}</span>`).join("");
+  const n = prog.done.filter(Boolean).length;
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button><span class="who">Final: Math Lock</span></div>
+  <div class="card"><div class="eq">f(x) = E·x⁴ + A·x³ + B·x² + C·x + ${S.D}</div>
+  <p class="tip" style="text-align:center">Find <b>f′(k)</b> (the derivative of f at x = k), then subtract <b>F</b>. Your answer is your present number (1 to 20)!</p>
+  <div class="chips">${chips}</div>
+  <details><summary>Need a derivative refresher?</summary><p>Each power drops down and shrinks by one: x⁴ → 4x³, x³ → 3x², x² → 2x, x → 1. A plain number disappears (becomes 0). Numbers in front stay in front.<br><br>So f′(x) = 4E·x³ + 3A·x² + 2B·x + C. Put x = k, then subtract F.</p></details>
+  <input id="ans" type="number" inputmode="numeric" placeholder="Your answer">
+  <div id="m" class="msg">${n<6?"Win the games to collect all 4 clues first 😉":"You have every clue. Go for it!"}</div>
+  <button class="btn full" id="chk">Unlock</button></div>
+  <div class="card"><h2>🧮 Calculator</h2><input id="cx" type="text" readonly placeholder="0"><div class="grid4">${[["7","7"],["8","8"],["9","9"],["/","÷"],["4","4"],["5","5"],["6","6"],["*","×"],["1","1"],["2","2"],["3","3"],["-","−"],["0","0"],[".","."],["(","("],[")",")"],["C","C"],["B","⌫"],["+","+"],["=","="]].map(([v,l]) => `<button class="kb ${"/*-+".includes(v)?"op":v==="="?"eq":""}" data-v="${v}">${l}</button>`).join("")}</div></div></div>`;
+  $("#bk").onclick = showHub;
+  const check = () => {
+    const v = $("#ans").value.trim(), m = $("#m");
+    if (v === "") { m.className = "msg no"; m.textContent = "Type a number first."; return; }
+    if (+v === S.answer) { prog.solved = true; saveProg(); showPresent(true); }
+    else { m.className = "msg no"; m.textContent = n < 6 ? "Not yet. Collect the missing clues from the games." : "Not quite. Check the derivative steps and try again!"; }
+  };
+  $("#chk").onclick = check;
+  { const cx = $("#cx"); let ex = "";
+    app.querySelectorAll(".kb").forEach(b => b.onclick = () => { const v = b.dataset.v;
+      if (v === "C") ex = ""; else if (v === "B") ex = ex.slice(0, -1);
+      else if (v === "=") { try { if (!/^[0-9+\-*/().\s]+$/.test(ex)) throw 0; const r = Function('"use strict";return (' + ex + ')')(); if (!isFinite(r)) throw 0; ex = String(Math.round(r*1e6)/1e6); } catch (e) { ex = ""; cx.value = "Error"; return; } }
+      else ex += v;
+      cx.value = ex.replace(/\*/g, "×").replace(/\//g, "÷"); }); }
+  $("#ans").onkeydown = e => { if (e.key === "Enter") check(); };
+}
+
+function showPresent(fresh){
+  T.stop();
+  const txt = CONFIG.presents[me] || (notAtt(me) ? CONFIG.notAttendText : CONFIG.defaultPresent);
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
+  <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
+  <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p></div>`;
+  $("#bk").onclick = notAtt(me) ? showAccounts : showHub;
+  if (fresh) confetti(60);
+}
+
+function confetti(n){
+  const em = ["🎉","🎊","⭐","🎁","✨","🏆"];
+  for (let i=0;i<n;i++){ const s=document.createElement("span"); s.className="conf"; s.textContent=em[i%em.length];
+    s.style.left=Math.random()*100+"vw"; s.style.animationDuration=(2+Math.random()*2.5)+"s"; s.style.animationDelay=Math.random()*.6+"s";
+    document.body.appendChild(s); setTimeout(()=>s.remove(),5500); }
+}
+
+/* ============ ORGANISER ============ */
+function showAdminLogin(){
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button></div><div class="card"><h2>Organiser</h2><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><div id="m" class="msg"></div><button class="btn full" id="ok">Open</button></div></div>`;
+  $("#bk").onclick = showAccounts;
+  const go = () => { if ($("#pin").value === CONFIG.adminPin) showAdmin(); else { $("#m").className="msg no"; $("#m").textContent="Wrong PIN"; } };
+  $("#ok").onclick = go; $("#pin").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+function showAdmin(note = "", bad = false){
+  const base = location.origin + location.pathname, N = CONFIG.names.length;
+  const count = () => { const a = CONFIG.names.filter(n => !notAtt(n)).length; return "✅ " + a + " attending   ❌ " + (N - a) + " not attending"; };
+  const row = i => { const n = CONFIG.names[i], a = !notAtt(n);
+    return `<div class="arow" data-n="${esc(n.toLowerCase())}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed #ddd"><div style="flex:1;min-width:0"><b>${esc(n)}</b><br><small>Present #<span>${secrets(n).number}</span></small></div><button class="tg ${a ? "on" : "off"}" data-i="${i}">${a ? "✅ Attending" : "❌ Not attending"}</button></div>`; };
+  const rows = CONFIG.names.map(n => { const x = secrets(n); return `<tr><td style="text-align:left">${esc(n)}</td><td>${notAtt(n) ? "❌" : "✅"}</td><td>${x.A}</td><td>${x.B}</td><td>${x.C}</td><td>${x.D}</td><td>${x.k}</td><td>${x.E}</td><td>${x.F}</td><td><b>${x.answer}</b></td></tr>`; }).join("");
+  const links = CONFIG.names.map((n, i) => n + ": " + base + "?p=" + (i + 1)).join("\n");
+  const fld = "width:100%;font:inherit;font-size:1.05rem;padding:12px;border:3px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#fff";
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🛠 Admin</span></div>
+  <div id="nt" class="card" style="display:none;font-weight:800"></div>
+  <div class="card"><h2>Who is coming?</h2><p class="tip" id="cnt">${count()}</p><p class="tip">Tap the button next to a name to switch it.</p>
+  <input id="fq" type="text" placeholder="🔍 Search name" style="text-align:left"><div id="list">${CONFIG.names.map((n, i) => row(i)).join("")}</div></div>
+  <div class="card"><h2>Everyone</h2><p class="tip">These change the numbers and progress of ALL people, on all phones.</p>
+  <button class="btn full" id="sh">🔀 Shuffle ALL numbers</button>
+  <div id="shc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone gets a new random number. Are you sure?</b></p><button class="btn full" id="shy">Yes, shuffle everyone</button><button class="btn alt full" id="shn" style="margin-top:8px">Cancel</button></div>
+  <button class="btn alt full" id="rp" style="margin-top:12px">🧹 Reset EVERYONE's progress</button>
+  <div id="rpc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone starts again from game 1. Are you sure?</b></p><button class="btn full" id="rpy">Yes, reset everyone</button><button class="btn alt full" id="rpn" style="margin-top:8px">Cancel</button></div>
+  <button class="btn alt full" id="ck" style="margin-top:12px">🔧 Check connection</button></div>
+  <details class="card"><summary><b>More tools</b></summary><p class="tip" style="margin-top:10px">For one person:</p>
+  <select id="hp" style="${fld}">${CONFIG.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
+  <button class="btn full" id="ho" style="margin-bottom:10px">Open as this player</button>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><input id="sn" type="number" inputmode="numeric" min="1" max="${N}" placeholder="Set their number" style="margin:0"><button class="btn alt" id="sb">Set</button></div>
+  <button class="btn alt full" id="cl">Clear online game data</button></details>
+  <details class="card"><summary><b>Personal links</b></summary><p class="tip" style="margin-top:10px">Copy these and send each person their own link.</p><textarea id="lk" readonly style="width:100%;height:170px;font:inherit;font-size:.8rem;border:3px solid var(--ink);border-radius:12px;padding:8px">${esc(links)}</textarea></details>
+  <details class="card"><summary><b>Answer sheet</b></summary><div style="overflow-x:auto;margin-top:10px"><table><tr><th>Name</th><th>Att.</th><th>A</th><th>B</th><th>C</th><th>D</th><th>k</th><th>E</th><th>F</th><th>Present #</th></tr>${rows}</table></div></details></div>`;
+  const say = (t, isBad) => { const el = $("#nt"); el.style.display = "block"; el.style.background = isBad ? "#ffd6dd" : "#d6fff2"; el.textContent = t; scrollTo(0, 0); };
+  const explain = e => { const m = String((e && e.message) || ""); if (OFFLINE) return "This needs the online version, not the offline file."; if (/403/.test(m)) return "Wrong admin PIN. The ADMIN_PIN on the server must be the same as adminPin in the page.";
+    if (/database/i.test(m)) return "The database is not connected on the server yet (connect Upstash Redis in Vercel)."; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Cannot reach the server. Open the online link, not a saved file."; return "Could not save (" + m + ")."; };
+  $("#bk").onclick = showAccounts;
+  $("#fq").oninput = e => { const q = e.target.value.toLowerCase(); app.querySelectorAll(".arow").forEach(r => r.style.display = r.dataset.n.includes(q) ? "" : "none"); };
+  app.querySelectorAll(".tg").forEach(b => b.onclick = async () => { const n = CONFIG.names[+b.dataset.i], was = notAtt(n);
+    if (OFFLINE) return say(explain(), true);
+    try { await saveCfg(st => { st.na = was ? st.na.filter(x => x !== n) : [...st.na, n]; }); const a = !notAtt(n); b.className = "tg " + (a ? "on" : "off"); b.textContent = a ? "✅ Attending" : "❌ Not attending"; $("#cnt").textContent = count(); }
+    catch (e) { say(explain(e), true); } });
+  const run = async (mutate, okMsg) => { if (OFFLINE) return say(explain(), true); try { await saveCfg(mutate); showAdmin(okMsg); } catch (e) { say(explain(e), true); } };
+  const ask = (btn, box) => { $(btn).onclick = () => { $(box).style.display = "block"; $(btn).style.display = "none"; }; };
+  const unask = (btn, box, no) => { $(no).onclick = () => { $(box).style.display = "none"; $(btn).style.display = ""; }; };
+  ask("#sh", "#shc"); unask("#sh", "#shc", "#shn"); ask("#rp", "#rpc"); unask("#rp", "#rpc", "#rpn");
+  $("#shy").onclick = () => run(st => { const att = shuffle(CONFIG.names.filter(x => !st.na.includes(x))), non = shuffle(CONFIG.names.filter(x => st.na.includes(x)));
+    const a = shuffle(att.map((_, i) => i + 1)), b = shuffle(non.map((_, i) => att.length + i + 1)); att.forEach((x, i) => st.nums[x] = a[i]); non.forEach((x, i) => st.nums[x] = b[i]); }, "✅ Done! Everyone has a NEW random number. Check the list below.");
+  $("#rpy").onclick = () => run(st => { st.ep = Date.now(); }, "✅ Done! Everyone's progress will restart the next time they open the game.");
+  $("#ck").onclick = async () => { if (OFFLINE) return say(explain(), true);
+    try { await jf("api/col/cfg"); } catch (e) { return say("Server or database ❌ " + explain(e), true); }
+    try { await jf("api/doc/cfg/ping?pin=" + encodeURIComponent(CONFIG.adminPin), { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data:{ t:Date.now() }, merge:false }) }); say("Server ✅   Database ✅   Admin PIN ✅  Everything works!"); }
+    catch (e) { say("Server ✅ but saving ❌ " + explain(e), true); } };
+  $("#ho").onclick = () => pick(+$("#hp").value);
+  $("#sb").onclick = () => { const v = parseInt($("#sn").value, 10), n = CONFIG.names[+$("#hp").value]; if (!(v >= 1 && v <= N)) return say("Enter a number from 1 to " + N + ".", true); let sw = "";
+    run(st => { const h = CONFIG.names.find(x => x !== n && st.nums[x] === v); if (h) { st.nums[h] = st.nums[n]; sw = " (" + h + " swapped with them)"; } st.nums[n] = v; }, "✅ " + n + " is now #" + v + "."); };
+  $("#cl").onclick = async () => { try { for (const c of ["rps", "wins", "taps", "ttt"]) await jf("api/col/" + c + "?pin=" + encodeURIComponent(CONFIG.adminPin), { method:"DELETE" }); say("✅ Online game data cleared."); } catch (e) { say(explain(e), true); } };
+  $("#lk").onclick = () => $("#lk").select();
+  if (note) say(note, bad);
+}
+
+/* ============ GAME 1: MEMORY MATCH ============ */
+function gMemory(el, win){
+  const em = ["🍕","🎈","🚀","🐼","🎸","🌈","🍩","⚽","🦄","🎯"], cards = shuffle([...em, ...em]);
+  let first = null, lock = false, matched = 0, moves = 0;
+  el.innerHTML = `<p class="tip">Find all 10 pairs!</p><div class="hud"><span id="pr">🧩 0/10 pairs</span><span id="mv">Moves: 0</span></div><div class="pbar"><div id="pb" style="width:0"></div></div><div class="grid4">${cards.map((c,i)=>`<button class="mc" data-i="${i}">?</button>`).join("")}</div>`;
+  el.querySelectorAll(".mc").forEach(b => b.onclick = () => {
+    if (lock || b.classList.contains("up") || b.classList.contains("done")) return;
+    b.classList.add("up"); b.textContent = cards[+b.dataset.i];
+    if (!first) { first = b; return; }
+    moves++; $("#mv", el).textContent = "Moves: " + moves;
+    if (first.textContent === b.textContent) {
+      first.classList.replace("up","done"); b.classList.replace("up","done"); first = null; matched++;
+      $("#pr", el).textContent = "🧩 " + matched + "/10 pairs"; $("#pb", el).style.width = matched*10 + "%";
+      if (matched === 10) T.timeout(win, 600);
+    } else { lock = true; const a = first; first = null; T.timeout(() => { a.classList.remove("up"); b.classList.remove("up"); a.textContent = "?"; b.textContent = "?"; lock = false; }, 800); }
+  });
+}
+
+/* ============ GAME 2: STAR CATCHER ============ */
+function gStar(el, win){
+  const goal = 50; let score = 0, left = 90, over = false;
+  el.innerHTML = `<p class="tip">Tap ⭐ (+1) and 🌟 (+3). Dodge the 💣 (−3)! Reach ${goal} points.</p><div class="hud"><span id="sc">⭐ 0/${goal}</span><span id="tm">⏱ ${left}</span></div><div class="pbar"><div id="pb" style="width:0"></div></div><div id="arena"></div><div id="rt"></div>`;
+  const ar = $("#arena", el);
+  function add(n){ score = Math.max(0, score + n); $("#sc", el).textContent = "⭐ " + score + "/" + goal; $("#pb", el).style.width = Math.min(100, score/goal*100) + "%"; if (score >= goal && !over) { over = true; win(); } }
+  function spawn(){
+    if (over) return;
+    const r = Math.random(), type = r < .14 ? "bomb" : r < .3 ? "gold" : "star", s = document.createElement("button");
+    s.className = "star"; s.textContent = { bomb:"💣", gold:"🌟", star:"⭐" }[type];
+    s.style.left = Math.random()*(ar.clientWidth-64) + "px"; s.style.top = Math.random()*(ar.clientHeight-64) + "px";
+    s.onclick = () => { if (over) return; s.remove();
+      if (type === "bomb") { add(-3); ar.style.borderColor = "var(--pink)"; T.timeout(() => ar.style.borderColor = "var(--sun)", 250); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+      else add(type === "gold" ? 3 : 1); };
+    ar.appendChild(s); T.timeout(() => s.remove(), type === "gold" ? 900 : 1400);
+  }
+  spawn(); T.every(spawn, 550);
+  T.every(() => { if (over) return; left--; $("#tm", el).textContent = "⏱ " + left;
+    if (left <= 0) { over = true; T.stop(); ar.innerHTML = ""; $("#rt", el).innerHTML = `<p class="tip" style="margin-top:14px">Time's up! So close. Try again 💪</p><button class="btn full" id="again">Play again</button>`; $("#again", el).onclick = () => gStar(el, win); } }, 1000);
+}
+
+/* ============ GAME 3: WORD SCRAMBLE ============ */
+function gWord(el, win){
+  const pool = { TEAMWORK:"Working together as a group", PRESENT:"A gift you unwrap", FRIENDS:"People you like and trust",
+    LAUGHTER:"The sound of “ha ha ha”", SUNSHINE:"Bright light from the sky on a nice day", PARTY:"A fun event with music and snacks",
+    CHAMPION:"The winner of a competition", ADVENTURE:"An exciting trip or experience", BIRTHDAY:"The day you were born, every year",
+    SMILE:"What your face does when you are happy" };
+  const words = shuffle(Object.keys(pool)).slice(0,8); let i = 0;
+  function scr(w){ let s; do { s = shuffle(w.split("")).join(""); } while (s === w); return s; }
+  function round(){
+    const w = words[i]; let lvl = 0, wrong = 0;
+    el.innerHTML = `<div class="card"><p class="tip">Word ${i+1} of 8: unscramble the letters</p><div class="scr">${scr(w)}</div>
+    <div class="eq" id="pat"></div><p class="tip" id="clue" style="text-align:center"></p>
+    <input id="w" type="text" autocapitalize="characters" autocomplete="off" placeholder="Your answer"><div id="m" class="msg"></div>
+    <button class="btn full" id="ok">Check</button><button class="btn alt full" id="hint" style="margin-top:10px"></button></div>`;
+    const pat = () => w.split("").map((c, k) => (lvl >= 4 ? k < w.length - 2 : lvl === 3 ? k % 2 === 0 : lvl === 2 ? k === 0 : false) ? c : "_").join(" ");
+    function paint(){
+      $("#pat", el).textContent = pat();
+      $("#clue", el).textContent = lvl >= 1 ? "💡 " + pool[w] : "";
+      $("#hint", el).textContent = lvl >= 4 ? "All hints used" : "Need a hint? (" + lvl + "/4 used)";
+    }
+    function hint(){ if (lvl < 4) { lvl++; paint(); } }
+    paint();
+    const check = () => {
+      const v = $("#w", el).value.trim().toUpperCase().replace(/\s/g, ""), m = $("#m", el);
+      if (v === w) { i++; if (i === 8) win(); else { m.className = "msg ok"; m.textContent = "Yes! Next word…"; T.timeout(round, 600); } }
+      else { wrong++; m.className = "msg no"; m.textContent = "Not quite. Try again!"; if (wrong % 2 === 0) { hint(); m.textContent = "Not quite. Here is a free hint 😉"; } }
+    };
+    $("#ok", el).onclick = check; $("#w", el).onkeydown = e => { if (e.key === "Enter") check(); };
+    $("#hint", el).onclick = hint;
+  }
+  round();
+}
+
+/* ============ GAME 4: COLOR PARADE ============ */
+function gSimon(el, win){
+  const cols = ["#ff4f9a","#ffd23f","#2de2b0","#4cc9f0"], target = 12;
+  let seq = [], pos = 0, accept = false;
+  el.innerHTML = `<p class="tip">Watch the lights, then tap them in the same order.</p><div class="hud"><span id="pg">Round 1/${target}</span></div><div class="pbar"><div id="pgb" style="width:0"></div></div><div id="m" class="msg" style="color:#fff">Get ready…</div><div class="pads">${cols.map((c,i)=>`<button class="pad" data-i="${i}" style="background:${c}" aria-label="Pad ${i+1}"></button>`).join("")}</div>`;
+  const pads = [...el.querySelectorAll(".pad")], m = $("#m", el);
+  function flash(i, ms = 380){ pads[i].classList.add("lit"); T.timeout(() => pads[i].classList.remove("lit"), ms); }
+  function play(){
+    $("#pg", el).textContent = "Round " + seq.length + "/" + target; $("#pgb", el).style.width = (seq.length-1)/target*100 + "%";
+    accept = false; pos = 0; m.textContent = "Watch… 👀";
+    seq.forEach((p, n) => T.timeout(() => flash(p), 800 + n*650));
+    T.timeout(() => { accept = true; m.textContent = "Your turn! 👆"; }, 800 + seq.length*650);
+  }
+  function next(){ seq.push(Math.floor(Math.random()*4)); play(); }
+  pads.forEach(p => p.onclick = () => {
+    if (!accept) return; const i = +p.dataset.i; flash(i, 200);
+    if (i !== seq[pos]) { accept = false; m.textContent = "Oops! Watch again 🙈"; T.timeout(play, 1100); return; }
+    pos++;
+    if (pos === seq.length) { accept = false;
+      if (seq.length >= target) { m.textContent = "Perfect! 🎉"; T.timeout(win, 500); }
+      else { m.textContent = "Nice! 🔥"; T.timeout(next, 800); } }
+  });
+  T.timeout(next, 900);
+}
+
+/* ============ GAME 4: GUESS THE FLAG ============ */
+const FLAG_OK = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.font = "32px sans-serif"; x.textBaseline = "top"; x.fillText("🇫🇷", 0, 0);
+  const d = x.getImageData(0, 0, 40, 40).data; for (let i = 0; i < d.length; i += 4) if (d[i+3] > 200 && d[i+2] > 150 && d[i] < 80) return true; return false; } catch (e) { return false; } })();
+const V3 = (a, b, c) => `<rect width="30" height="60" fill="${a}"/><rect x="30" width="30" height="60" fill="${b}"/><rect x="60" width="30" height="60" fill="${c}"/>`;
+const H3 = (a, b, c) => `<rect width="90" height="20" fill="${a}"/><rect y="20" width="90" height="20" fill="${b}"/><rect y="40" width="90" height="20" fill="${c}"/>`;
+const H2 = (a, b) => `<rect width="90" height="30" fill="${a}"/><rect y="30" width="90" height="30" fill="${b}"/>`;
+const SVGF = {
+  MY: [0,1,2,3,4,5,6].map(i => `<rect y="${i*60/7}" width="90" height="${60/7+.2}" fill="${i%2 ? "#fff" : "#cc0001"}"/>`).join("") + `<rect width="45" height="34" fill="#010066"/><circle cx="19" cy="17" r="10" fill="#fc0"/><circle cx="23" cy="17" r="8.5" fill="#010066"/><circle cx="31" cy="17" r="3" fill="#fc0"/>`,
+  JP: `<rect width="90" height="60" fill="#fff"/><circle cx="45" cy="30" r="18" fill="#bc002d"/>`,
+  FR: V3("#0055a4","#fff","#ef4135"), IT: V3("#008c45","#fff","#cd212a"), DE: H3("#000","#dd0000","#ffce00"), ID: H2("#ff0000","#fff"),
+  TH: `<rect width="90" height="60" fill="#a51931"/><rect y="10" width="90" height="40" fill="#f4f5f8"/><rect y="20" width="90" height="20" fill="#2d2a4a"/>`,
+  BR: `<rect width="90" height="60" fill="#009c3b"/><polygon points="45,6 84,30 45,54 6,30" fill="#ffdf00"/><circle cx="45" cy="30" r="14" fill="#002776"/>`,
+  IN: H3("#ff9933","#fff","#138808") + `<circle cx="45" cy="30" r="7" fill="none" stroke="#000080" stroke-width="2"/>`,
+  SG: H2("#ef3340","#fff") + `<circle cx="17" cy="15" r="9" fill="#fff"/><circle cx="21" cy="15" r="8" fill="#ef3340"/><g fill="#fff"><circle cx="27" cy="7" r="1.7"/><circle cx="34" cy="12" r="1.7"/><circle cx="31" cy="20" r="1.7"/><circle cx="23" cy="20" r="1.7"/><circle cx="20" cy="12" r="1.7"/></g>`,
+  PL: H2("#fff","#dc143c"), NL: H3("#ae1c28","#fff","#21468b"), IE: V3("#169b62","#fff","#ff883e"),
+  MX: V3("#006847","#fff","#ce1126") + `<circle cx="45" cy="30" r="8" fill="#8a6a3a"/>`, AT: H3("#ed2939","#fff","#ed2939"), BE: V3("#000","#fae042","#ed2939")
+};
+function gFlag(el, win){
+  const F = [["🇲🇾","Malaysia","Asia","🗼 Twin towers in Kuala Lumpur","MY"],["🇯🇵","Japan","Asia","🗻 Mount Fuji and sushi 🍣","JP"],["🇫🇷","France","Europe","🥖 Baguettes and the Eiffel Tower","FR"],
+    ["🇮🇹","Italy","Europe","🍕 Pizza and pasta","IT"],["🇩🇪","Germany","Europe","🍺 Beer, cars and bratwurst","DE"],["🇮🇩","Indonesia","Asia","🌴 Bali beaches","ID"],
+    ["🇹🇭","Thailand","Asia","🐘 Elephants and tom yum","TH"],["🇧🇷","Brazil","South America","⚽ Football and carnival","BR"],["🇮🇳","India","Asia","🕌 Taj Mahal and curry","IN"],
+    ["🇸🇬","Singapore","Asia","🦁 The Merlion","SG"],["🇵🇱","Poland","Europe","🥟 Pierogi dumplings","PL"],["🇳🇱","Netherlands","Europe","🌷 Tulips and windmills","NL"],
+    ["🇮🇪","Ireland","Europe","☘️ Shamrocks","IE"],["🇲🇽","Mexico","North America","🌮 Tacos","MX"],["🇦🇹","Austria","Europe","🎻 Mozart and the Alps","AT"],["🇧🇪","Belgium","Europe","🍫 Chocolate and waffles","BE"]];
+  const pic = q => FLAG_OK ? `<div class="eq" style="font-size:5rem;line-height:1.1">${q[0]}</div>` : `<svg viewBox="0 0 90 60" style="width:170px;max-width:60%;display:block;margin:0 auto 8px;border:3px solid var(--ink);border-radius:6px">${SVGF[q[4]]}</svg>`;
+  const Q = shuffle(F).slice(0, 10); let i = 0;
+  function round(){
+    const q = Q[i]; let lvl = 0, wrong = 0;
+    const opts = shuffle([q[1], ...shuffle(F.filter(x => x !== q)).slice(0,3).map(x => x[1])]);
+    el.innerHTML = `<div class="hud"><span>🚩 Flag ${i+1}/10</span></div><div class="pbar"><div style="width:${i*10}%"></div></div>
+    <div class="card">${pic(q)}<p class="tip" id="hn" style="text-align:center;min-height:3em"></p>
+    <div class="accs">${opts.map(o => `<button class="acc op" data-o="${esc(o)}" style="justify-content:center;text-align:center">${esc(o)}</button>`).join("")}</div>
+    <div id="m" class="msg" style="margin-top:12px"></div><button class="btn alt full" id="hint"></button></div>`;
+    function paint(){ $("#hn", el).innerHTML = (lvl >= 1 ? "💡 " + esc(q[3]) : "") + (lvl >= 2 ? "<br>🌍 " + esc(q[2]) : ""); $("#hint", el).textContent = lvl >= 3 ? "All hints used" : "Need a hint? (" + lvl + "/3 used)"; }
+    function hint(){ if (lvl >= 3) return; lvl++; if (lvl === 3) { let n = 0; el.querySelectorAll(".op").forEach(b => { if (b.dataset.o !== q[1] && n < 2) { n++; b.disabled = true; b.style.opacity = .25; } }); } paint(); }
+    paint(); $("#hint", el).onclick = hint;
+    el.querySelectorAll(".op").forEach(b => b.onclick = () => {
+      const m = $("#m", el);
+      if (b.dataset.o === q[1]) { i++; if (i === 10) win(); else { m.className = "msg ok"; m.textContent = "Correct! 🎉"; T.timeout(round, 600); } }
+      else { b.disabled = true; b.style.opacity = .25; wrong++; m.className = "msg no"; m.textContent = "Not that one. Try again!"; if (wrong === 2) hint(); }
+    });
+  }
+  round();
+}
+
+/* ============ OFFLINE BACKUP: ODD ONE OUT ============ */
+function gOdd(el, win){
+  const P = [["😀","😃"],["🔴","🟠"],["🐶","🐕"],["🍓","🍒"],["⭐","🌟"],["🌞","🌝"],["🙂","🙃"],["🍊","🏀"]]; let i = 0;
+  function round(){
+    const [a, b] = shuffle(P)[0], n = i < 4 ? 9 : i < 8 ? 16 : 25, cols = Math.sqrt(n), odd = Math.floor(Math.random()*n);
+    el.innerHTML = `<p class="tip">Tap the odd one out!</p><div class="hud"><span>🔍 Round ${i+1}/10</span></div><div class="pbar"><div style="width:${i*10}%"></div></div>
+    <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${Array.from({length:n}, (_, k) => `<button class="mc" data-k="${k}" style="background:#fff">${k === odd ? b : a}</button>`).join("")}</div>`;
+    el.querySelectorAll(".mc").forEach(btn => btn.onclick = () => { if (+btn.dataset.k === odd) { i++; if (i === 10) win(); else round(); } else { btn.style.background = "var(--pink)"; btn.disabled = true; } });
+  }
+  round();
+}
+
+/* ============ ONLINE (needs the published link) ============ */
+let DB = null;
+const jf = async (u, o) => { const r = await fetch(u, o); if (!r.ok) { let m = String(r.status); try { m += " " + (await r.json()).error; } catch (e) {} throw new Error(m); } return r.json(); };
+const snapOf = (id, d) => ({ id, exists: d != null, data: () => d == null ? undefined : d });
+DB = {
+  doc: p => { const [c, i] = p.split("/"), u = "api/doc/" + c + "/" + i, put = (data, merge) => jf(u, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data, merge }) });
+    return { get: async () => snapOf(i, (await jf(u)).data), set: d => put(d, false), update: d => put(d, true) }; },
+  collection: c => ({ onSnapshot: f => { let last = ""; const tick = async () => { try { const r = await jf("api/col/" + c), j = JSON.stringify(r);
+      if (j !== last) { last = j; f({ docs: r.docs.map(x => snapOf(x.id, x.data)) }); } } catch (e) {} }; tick(); const id = setInterval(tick, 800); return () => clearInterval(id); } })
+};
+const needNet = el => { el.innerHTML = `<div class="card"><h2>🌐 Online game</h2><p>This game needs internet. Check your internet and open your personal game link.</p></div>`; };
+const listen = (q, f) => { const u = q.onSnapshot(f, () => {}); T.list.push(["u", u]); };
+
+/* ============ GAME 5: TIC TAC TOE (a set of 3 games) ============ */
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const tttEnd = b => { for (const [a, c, d] of LINES) if (b[a] !== "_" && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.includes("_") ? null : "D"; };
+function tttBot(b){
+  const free = [...b].map((c, i) => c === "_" ? i : -1).filter(i => i >= 0);
+  const find = p => { for (const l of LINES) { const v = l.map(i => b[i]); if (v.filter(x => x === p).length === 2 && v.includes("_")) return l[v.indexOf("_")]; } return -1; };
+  let m = -1;
+  if (Math.random() < .7) { m = find("O"); if (m < 0 && Math.random() < .75) m = find("X"); }
+  if (m < 0) m = (b[4] === "_" && Math.random() < .6) ? 4 : free[Math.floor(Math.random() * free.length)];
+  return m;
+}
+const tttBoard = (b, dis) => `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto 14px">${[...b].map((c, k) => `<button class="mc tc" data-k="${k}" ${dis || c !== "_" ? "disabled" : ""} style="background:#fff;font-size:2.4rem">${c === "X" ? "❌" : c === "O" ? "⭕" : ""}</button>`).join("")}</div>`;
+const tttHdr = (g, a, b, who) => `<div class="hud"><span>Game ${g} of 3</span><span>You ${a} – ${b} ${who}</span></div>`;
+function gTtt(el, win){
+  function menu(){
+    T.stop();
+    el.innerHTML = `<p class="tip">Play a set of 3 games. Win more games than your opponent to earn your clue!</p>
+    ${OFFLINE ? "" : `<button class="gcard" id="fr"><span class="ic" style="background:var(--pink)">👫</span><span><b>Play with a friend</b><span class="s">Both of you open this game (online)</span></span></button>`}
+    <button class="gcard" id="bt"><span class="ic" style="background:var(--sky)">🤖</span><span><b>Play with the bot</b><span class="s">No friend? No problem!</span></span></button><div id="m" class="msg" style="color:#fff"></div>`;
+    $("#bt", el).onclick = bot;
+    const fr = $("#fr", el); if (fr) fr.onclick = async () => { $("#m", el).textContent = "Checking connection…"; if (await ping()) friend(); else $("#m", el).textContent = "Online server not reachable. Play with the bot instead 🤖"; };
+  }
+  function bot(){
+    T.stop(); let g = 1, w = 0, l = 0, b = "_________", msg = "Your turn! You are ❌", over = false, busy = false, setOver = false;
+    const draw = () => { el.innerHTML = tttHdr(g, w, l, "Bot 🤖") + tttBoard(b, over || busy) + `<div class="msg" style="color:#fff">${msg}</div>` + (over ? `<button class="btn alt full" id="nx">${setOver ? "Play a new set" : "Next game ▶"}</button>` : "") + `<button class="back" id="bk3" style="margin-top:12px">← Menu</button>`;
+      el.querySelectorAll(".tc").forEach(c => c.onclick = () => move(+c.dataset.k));
+      const nx = $("#nx", el); if (nx) nx.onclick = setOver ? bot : next; $("#bk3", el).onclick = menu; };
+    function botPlay(){ busy = true; draw(); T.timeout(() => { const m = tttBot(b); b = b.slice(0, m) + "O" + b.slice(m + 1); busy = false; const r = tttEnd(b); if (r) finish(r); else { msg = "Your turn! You are ❌"; draw(); } }, 600); }
+    function next(){ g++; b = "_________"; over = false; if (g % 2 === 0) { msg = "Bot starts… 🤔"; botPlay(); } else { msg = "Your turn! You are ❌"; draw(); } }
+    function finish(r){ over = true; if (r === "X") w++; else if (r === "O") l++;
+      msg = r === "X" ? "You won this game! 🎉" : r === "O" ? "The bot won this game." : "Draw!";
+      if (g === 3) { setOver = true; if (w > l) { msg += " 🏆 You won the set!"; draw(); return void T.timeout(win, 1200); } msg += w === l ? " The set is tied. Try again!" : " You lost the set. Try again!"; }
+      draw(); }
+    function move(k){ if (over || busy || b[k] !== "_") return; b = b.slice(0, k) + "X" + b.slice(k + 1); const r = tttEnd(b); if (r) return finish(r); msg = "Bot is thinking… 🤔"; botPlay(); }
+    draw();
+  }
+  function friend(){
+    T.stop();
+    const ME = CONFIG.names.indexOf(me), names = CONFIG.names, mid = o => "m" + Math.min(ME, o) + "_" + Math.max(ME, o);
+    let matches = {}, cur = null, done = false;
+    listen(DB.collection("ttt"), snap => { matches = {}; snap.docs.forEach(d => { const m = d.data(); if (m && m.players && m.players.includes(ME)) matches[d.id] = m; }); render(); });
+    const fresh = (o, m) => DB.doc("ttt/" + mid(o)).set({ players:[Math.min(ME, o), Math.max(ME, o)], x:ME, o, board:"_________", turn:ME, status:"play", from:ME, g:1, ["s" + ME]:0, ["s" + o]:0, round:((m && m.round) || 0) + 1 });
+    function open(o){ cur = o; const m = matches[mid(o)]; if (!m || !m.g || (m.status !== "play" && m.g >= 3)) fresh(o, m); render(); }
+    function render(){
+      if (done) return;
+      let h = `<p class="tip">Pick a friend. They must open this game too and pick you back!</p>`;
+      if (cur === null) h += `<div class="accs">` + names.map((n, i) => { if (i === ME || notAtt(n)) return ""; const m = matches[mid(i)], inc = m && m.status === "play" && m.from === i;
+        return `<button class="acc" data-o="${i}"><span class="av" style="background:${COLORS[i%6]}">${esc(n.charAt(0).toUpperCase())}</span><span>${esc(n)}<small>${inc ? "⚔️ wants to play!" : "Invite"}</small></span></button>`; }).join("") + `</div><button class="back" id="bk3" style="margin-top:14px">← Menu</button>`;
+      else { const m = matches[mid(cur)], opp = esc(names[cur]);
+        if (!m || !m.g) h += `<p class="msg" style="color:#fff">Starting…</p>`;
+        else { const sym = m.x === ME ? "X" : "O", over = m.status !== "play", my = m["s" + ME] || 0, th = m["s" + cur] || 0, last = m.g >= 3, setOver = over && last, iWin = setOver && my > th;
+          let st = !over ? (m.turn === ME ? "Your turn! You are " + (sym === "X" ? "❌" : "⭕") : "Waiting for " + opp + "… ⏳") : (m.status === "draw" ? "Draw!" : m.winner === ME ? "You won this game! 🎉" : opp + " won this game.");
+          if (setOver) st += iWin ? " 🏆 You won the set!" : my === th ? " The set is tied." : " " + opp + " won the set.";
+          h += tttHdr(m.g, my, th, opp) + tttBoard(m.board, over || m.turn !== ME) + `<div class="msg" style="color:#fff">${st}</div>` + (over && !iWin ? `<button class="btn alt full" id="nx">${last ? "Play a new set" : "Next game ▶"}</button>` : "");
+          if (iWin) { done = true; T.timeout(win, 1200); } }
+        h += `<button class="back" id="bk3" style="margin-top:12px">← Pick someone else</button>`; }
+      el.innerHTML = h;
+      el.querySelectorAll(".acc").forEach(b => b.onclick = () => open(+b.dataset.o));
+      el.querySelectorAll(".tc").forEach(c => c.onclick = () => { const m = matches[mid(cur)], k = +c.dataset.k; if (!m || m.status !== "play" || m.turn !== ME || m.board[k] !== "_") return;
+        const sym = m.x === ME ? "X" : "O", nb = m.board.slice(0, k) + sym + m.board.slice(k + 1), r = tttEnd(nb), won = r && r !== "D";
+        DB.doc("ttt/" + mid(cur)).update({ board:nb, turn:cur, status: r === null ? "play" : r === "D" ? "draw" : "won", winner: won ? ME : null, ["s" + ME]: (m["s" + ME] || 0) + (won ? 1 : 0) }); });
+      const nx = $("#nx", el); if (nx) nx.onclick = () => { const m = matches[mid(cur)]; if (m.g >= 3) fresh(cur, m); else DB.doc("ttt/" + mid(cur)).update({ g:m.g + 1, board:"_________", status:"play", turn:(m.g + 1) % 2 === 1 ? m.x : m.o, winner:null }); };
+      const bk = $("#bk3", el); if (bk) bk.onclick = () => { if (cur === null) menu(); else { cur = null; render(); } };
+    }
+    render();
+  }
+  menu();
+}
+
+/* ============ GAME 6: ROCK PAPER SCISSORS (online) ============ */
+function gRps(el, win){
+  if (!DB) return needNet(el);
+  const ME = CONFIG.names.indexOf(me), GOAL = 4, names = CONFIG.names;
+  const BEATS = { R:"S", P:"R", S:"P" }, ICON = { R:"✊", P:"✋", S:"✌️" };
+  let beaten = [], matches = {}, cur = null, done = false, tieKey = "";
+  const wref = DB.doc("wins/p" + ME), mid = o => "m" + Math.min(ME,o) + "_" + Math.max(ME,o);
+  wref.get().then(s => { beaten = (s.exists && s.data().beaten) || []; render(); }).catch(() => {});
+  listen(DB.collection("rps"), snap => { matches = {}; snap.docs.forEach(d => { const m = d.data(); if (m && m.players && m.players.includes(ME)) matches[d.id] = m; }); render(); });
+  function open(o){ cur = o; const m = matches[mid(o)];
+    if (!m || !m.open) DB.doc("rps/" + mid(o)).set({ players:[Math.min(ME,o), Math.max(ME,o)], from:ME, open:true, round:((m && m.round) || 0) + 1, ties:0 }); render(); }
+  function render(){
+    if (done) return;
+    if (beaten.length >= GOAL) { done = true; return win(); }
+    let h = `<p class="tip">Beat ${GOAL} <b>different</b> teammates. Find one in person, both open this game, and pick each other!</p><div class="hud"><span>🏆 ${beaten.length}/${GOAL} beaten</span></div>`;
+    if (cur === null) {
+      h += `<div class="accs">` + names.map((n,i) => { if (i === ME || beaten.includes(i) || notAtt(n)) return "";
+        const m = matches[mid(i)], inc = m && m.open && m.from === i && m["mv"+ME] == null;
+        return `<button class="acc" data-o="${i}"><span class="av" style="background:${COLORS[i%6]}">${esc(n.charAt(0).toUpperCase())}</span><span>${esc(n)}<small>${inc ? "⚔️ wants to play!" : "Challenge"}</small></span></button>`; }).join("") + `</div>`;
+    } else {
+      const m = matches[mid(cur)] || {}, my = m["mv"+ME], th = m["mv"+cur], opp = esc(names[cur]);
+      h += `<div class="card"><h2>You vs ${opp}</h2>`;
+      if (my && th) {
+        const tie = my === th, won = BEATS[my] === th;
+        h += `<div class="eq">${ICON[my]} vs ${ICON[th]}</div><p class="msg ${won?"ok":"no"}">${tie ? "Tie! Go again." : won ? "You win! 🎉" : "You lost. Rematch?"}</p>`;
+        if (tie && m.from === ME && tieKey !== m.round + "_" + m.ties) { tieKey = m.round + "_" + m.ties; DB.doc("rps/" + mid(cur)).update({ ["mv"+ME]:null, ["mv"+cur]:null, ties:(m.ties||0)+1 }); }
+        if (won && !beaten.includes(cur)) { beaten.push(cur); wref.set({ beaten, name:me }); }
+        if (!tie) h += `<button class="btn full" id="rm">${won ? "Pick next teammate" : "Rematch"}</button>`;
+      } else if (my) h += `<p class="msg">Waiting for ${opp}… ⏳</p>`;
+      else if (m.open) h += `<p class="msg">Pick your move!</p><div class="chips">${Object.keys(ICON).map(k => `<button class="chip mv" data-k="${k}" style="font-size:2.6rem">${ICON[k]}</button>`).join("")}</div>`;
+      else h += `<p class="msg">Starting…</p>`;
+      h += `</div><button class="back" id="bk2">← Pick someone else</button>`;
+    }
+    el.innerHTML = h;
+    el.querySelectorAll(".acc").forEach(b => b.onclick = () => open(+b.dataset.o));
+    el.querySelectorAll(".mv").forEach(b => b.onclick = () => DB.doc("rps/" + mid(cur)).update({ ["mv"+ME]: b.dataset.k }));
+    const rm = $("#rm", el); if (rm) rm.onclick = () => { const w = beaten.includes(cur); if (w) { cur = null; render(); } else open(cur); };
+    const bk = $("#bk2", el); if (bk) bk.onclick = () => { cur = null; render(); };
+  }
+  render();
+}
+
+
+history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
+addEventListener("popstate", () => { const b = $("#bk"); if (b) { b.click(); history.pushState({ s:1 }, ""); } });   // phone back button = on-screen back button
+(async () => {
+  await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2500))]); showAccounts();
+  const i = parseInt(new URLSearchParams(location.search).get("p"), 10) - 1; if (i >= 0 && i < CONFIG.names.length) pick(i);
+})();
+</script>
+</body>
+</html>
