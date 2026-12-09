@@ -219,7 +219,7 @@ function showHub(){
   $("#gift").onclick = showGift;
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
-  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(isMod(), showHub);
+  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => wolfOpen(showHub);
   if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
     $("#bwb").insertAdjacentHTML("afterend", `<button class="gcard" id="bwh"><span class="ic" style="background:var(--sun)">🛠</span><span><b>Moderate Werewolf with 17 bots</b><span class="s">Like the real night: you run it, 17 bots play</span></span><span class="st">▶️</span></button>`); $("#bwh").onclick = startHostWolf; }
 }
@@ -279,7 +279,7 @@ function showGift(){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
   <div class="card"><h2>🔒 Your gift number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Wolf Games)</p><p>🔐 Solve the Math Lock</p></div>
   <button class="btn full" id="g1">🐺 Go to Wolf Games</button><button class="btn alt full" id="g2" style="margin-top:10px">🔐 Go to the Math Lock</button></div>`;
-  $("#bk").onclick = showHub; $("#g1").onclick = () => showLive(isMod(), showHub); $("#g2").onclick = showFinal;
+  $("#bk").onclick = showHub; $("#g1").onclick = () => wolfOpen(showHub); $("#g2").onclick = showFinal;
 }
 
 function showPresent(fresh, back){
@@ -289,7 +289,7 @@ function showPresent(fresh, back){
   <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
   <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
   <button class="btn full" id="lvb">🐺 Join the Wolf Games</button></div>`;
-  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => showLive(isMod(), () => showPresent(false));
+  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => wolfOpen(() => showPresent(false));
   if (fresh) confetti(60);
 }
 
@@ -682,6 +682,17 @@ function wfTimeUp(L, R){ const n = { ...L, msg:"⏱ Time's up!" }; wfEnd(n, (L.p
 const wfTalk = L => L.ph === "day" && L.dend ? Math.max(0, Math.ceil((L.dend - Date.now()) / 1000)) : 0;
 const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const isMod = () => !!me && me === CONFIG.moderator;   // the moderator hosts Wolf Games from their own name, no Admin needed
+// the moderator types the PIN once to get the host controls; without it they just see the game
+let MODOK = false;
+function wolfOpen(back){
+  if (!isMod() || MODOK) return showLive(isMod(), back);
+  T.stop();
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🐺 Wolf Games</span></div>
+  <div class="card"><h2>🎙 Moderator PIN</h2><p>Enter the PIN to run Wolf Games.</p><input id="mpin" type="password" inputmode="numeric" placeholder="PIN"><div id="mm" class="msg"></div><button class="btn full" id="mok">Open host controls</button><button class="btn alt full" id="mno" style="margin-top:10px">Just watch</button></div></div>`;
+  $("#bk").onclick = back;
+  const go = () => { if ($("#mpin").value === CONFIG.adminPin) { MODOK = true; showLive(true, back); } else { $("#mm").className = "msg no"; $("#mm").textContent = "Wrong PIN"; } };
+  $("#mok").onclick = go; $("#mpin").onkeydown = e => { if (e.key === "Enter") go(); }; $("#mno").onclick = () => showLive(false, back);
+}
 const wfMod = L => L.mod ?? CONFIG.names.indexOf(CONFIG.moderator);
 const ROLEHOW = {
   W:"Each night, pick one person to eliminate on your phone (agree with your fellow wolves). By day, act innocent and vote like a villager. Wolves win when they are as many as everyone else.",
