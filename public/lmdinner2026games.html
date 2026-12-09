@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Line Management Annual Dinner 2026 Games</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
 <style>
 :root{--bg:#231651;--ink:#14092e;--pink:#ff4f9a;--sun:#ffd23f;--mint:#2de2b0;--sky:#4cc9f0;--paper:#fffdf7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -218,7 +219,7 @@ function showHub(){
   $("#gift").onclick = showGift;
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
-  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🎉</span><span><b>Live Party</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
+  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
   if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
     $("#bwb").insertAdjacentHTML("afterend", `<button class="gcard" id="bwh"><span class="ic" style="background:var(--sun)">🛠</span><span><b>Moderate Werewolf with 17 bots</b><span class="s">Like the real night: you run it, 17 bots play</span></span><span class="st">▶️</span></button>`); $("#bwh").onclick = startHostWolf; }
 }
@@ -276,8 +277,8 @@ function showGift(){
   if (giftOpen(me)) return showPresent(false);
   T.stop();
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
-  <div class="card"><h2>🔒 Your gift number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Live Party)</p><p>🔐 Solve the Math Lock</p></div>
-  <button class="btn full" id="g1">🎉 Go to Live Party</button><button class="btn alt full" id="g2" style="margin-top:10px">🔐 Go to the Math Lock</button></div>`;
+  <div class="card"><h2>🔒 Your gift number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Wolf Games)</p><p>🔐 Solve the Math Lock</p></div>
+  <button class="btn full" id="g1">🐺 Go to Wolf Games</button><button class="btn alt full" id="g2" style="margin-top:10px">🔐 Go to the Math Lock</button></div>`;
   $("#bk").onclick = showHub; $("#g1").onclick = () => showLive(false, showHub); $("#g2").onclick = showFinal;
 }
 
@@ -287,7 +288,7 @@ function showPresent(fresh, back){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
   <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
   <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
-  <button class="btn full" id="lvb">🎉 Join the live party games</button></div>`;
+  <button class="btn full" id="lvb">🐺 Join the Wolf Games</button></div>`;
   $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => showLive(false, () => showPresent(false));
   if (fresh) confetti(60);
 }
@@ -316,7 +317,7 @@ function showAdmin(note = "", bad = false){
   const fld = "width:100%;font:inherit;font-size:1.05rem;padding:12px;border:3px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#fff";
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🛠 Admin</span></div>
   <div id="nt" class="card" style="display:none;font-weight:800"></div>
-  <button class="btn full" id="live" style="margin-bottom:14px">🎮 Run live games (host)</button>
+  <button class="btn full" id="live" style="margin-bottom:14px">🐺 Run Wolf Games (host)</button>
   <div class="card"><h2>Who is coming?</h2><p class="tip" id="cnt">${count()}</p><p class="tip">Tap the button next to a name to switch it.</p>
   <input id="fq" type="text" placeholder="🔍 Search name" style="text-align:left"><div id="list">${CONFIG.names.map((n, i) => row(i)).join("")}</div></div>
   <div class="card"><h2>Everyone</h2><p class="tip">These change the numbers and progress of ALL people, on all phones.</p>
@@ -735,7 +736,7 @@ async function markWolfDone(pl){
 const clockTxt = L => { const s = wfLeft(L); return s < 0 ? "" : s === 0 ? "⏱ Time's up!" : "⏱ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left"; };
 function showLive(adm, back){
   T.stop(); LADM = !!adm || PRACTICE; LVSIG = "";
-  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🎉 Live Party</span></div><div id="lv"></div></div>`;
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🐺 Wolf Games</span></div><div id="lv"></div></div>`;
   $("#bk").onclick = back;
   if (OFFLINE) return needNet($("#lv"));
   ["cfg", "taps"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); if (c === "cfg") WDONE = LV.cfg.wfdone || WDONE; drawLive(); }, LADM ? 2000 : 3000));
@@ -748,7 +749,8 @@ function drawLive(force){
   const sig = JSON.stringify([LV.cfg.live, LV.taps, LV.wolf, MYROLE, LADM]); if (!force && sig === LVSIG) return;
   if (!force && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   LVSIG = sig;
-  const L = LV.cfg.live || { mode:"none" }, ME = me ? CONFIG.names.indexOf(me) : -1, B = [];
+  let L = LV.cfg.live || { mode:"none" }; const ME = me ? CONFIG.names.indexOf(me) : -1, B = [];
+  if (L.mode === "wolf" && (L.pl || []).includes(wfMod(L))) L = { ...L, pl:L.pl.filter(i => i !== wfMod(L)) };
   let h = L.mode === "wolf" ? lvWolf(L, ME, B) : `<div class="card"><h2>⏳ Waiting for the host…</h2><p>The next game will start here soon. Keep this screen open!</p></div>`;
   if (L.auto && L.ph === "over") { h += `<button class="btn full" id="wagain">🐺 Play again with 4 bots</button>`; B.push(() => { $("#wagain").onclick = startBotWolf; }); }
   if (LADM && !L.auto) h += lvAdmin(L, B);
@@ -770,7 +772,7 @@ function lvMlt(L, ME, B){
 function lvWolf(L, ME, B){
   const pl = L.pl || [], dead = L.dead || [], alive = i => wfAlive(L, i), nm = i => esc(CONFIG.names[i]);
   let h = `<div class="card"><h2>🐺 Werewolf</h2><p class="tip">${L.ph === "lobby" ? "Waiting for the host to start…" : L.ph === "ready" ? "Roles are ready!" : "Round " + L.r + " · " + (L.ph === "night" ? "🌙 Night" : L.ph === "day" ? "☀️ Day" : "🏁 Game over")} · ${L.ph === "lobby" ? wfJoined(L).length + " of " + pl.length + " in the lobby" : pl.filter(alive).length + " alive"}</p><p id="wclk" style="font-weight:800">${clockTxt(L)}</p>${L.msg ? `<p style="font-weight:800">${esc(L.msg)}</p>` : ""}</div>`;
-  if (ME >= 0 && ME === wfMod(L)) return h + `<div class="card"><h2>🎙 You are the moderator</h2><p>You don't play and get no role. ${LADM ? "Follow the script in the host controls below." : "Run the game from Admin → Run live games."} Your gift unlocks when the game ends.</p></div>`;
+  if (ME >= 0 && ME === wfMod(L)) return h + `<div class="card"><h2>🎙 You are the moderator</h2><p>You don't play and get no role. ${LADM ? "Follow the script in the host controls below." : "Run the game from Admin → Run Wolf Games."} Your gift unlocks when the game ends.</p></div>`;
   if (!pl.includes(ME)) return h + (pl.length ? `<div class="card"><p>👀 You are watching this game.</p></div>` : "");
   if (L.ph === "lobby") {
     const k = "j" + L.gid + "_" + ME, jn = wfJoined(L);
