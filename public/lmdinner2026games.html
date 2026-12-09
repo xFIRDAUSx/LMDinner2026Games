@@ -323,6 +323,8 @@ function showAdmin(note = "", bad = false){
   <div id="shc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone gets a new random number. Are you sure?</b></p><button class="btn full" id="shy">Yes, shuffle everyone</button><button class="btn alt full" id="shn" style="margin-top:8px">Cancel</button></div>
   <button class="btn alt full" id="rp" style="margin-top:12px">🧹 Reset EVERYONE's progress</button>
   <div id="rpc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone starts again from game 1. Are you sure?</b></p><button class="btn full" id="rpy">Yes, reset everyone</button><button class="btn alt full" id="rpn" style="margin-top:8px">Cancel</button></div>
+  <button class="btn alt full" id="rg" style="margin-top:12px">🔄 Reset all games</button>
+  <div id="rgc" style="display:none;margin-top:10px"><p class="tip"><b>Stops the Werewolf game and clears all game boards and votes, so a fresh game can start. Gift numbers, unlocked gifts and clues are kept. Sure?</b></p><button class="btn full" id="rgy">Yes, reset all games</button><button class="btn alt full" id="rgn" style="margin-top:8px">Cancel</button></div>
   <button class="btn alt full" id="ck" style="margin-top:12px">🔧 Check connection</button></div>
   <details class="card"><summary><b>More tools</b></summary><p class="tip" style="margin-top:10px">For one person:</p>
   <select id="hp" style="${fld}">${CONFIG.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
@@ -344,6 +346,13 @@ function showAdmin(note = "", bad = false){
   const run = async (mutate, okMsg) => { if (OFFLINE) return say(explain(), true); try { await saveCfg(mutate); showAdmin(okMsg); } catch (e) { say(explain(e), true); } };
   const ask = (btn, box) => { $(btn).onclick = () => { $(box).style.display = "block"; $(btn).style.display = "none"; }; };
   const unask = (btn, box, no) => { $(no).onclick = () => { $(box).style.display = "none"; $(btn).style.display = ""; }; };
+  ask("#rg", "#rgc"); unask("#rg", "#rgc", "#rgn");
+  $("#rgy").onclick = async () => { if (OFFLINE) return say(explain(), true);
+    try { const pq = "?pin=" + encodeURIComponent(CONFIG.adminPin);
+      await jf("api/doc/cfg/live" + pq, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data:{ mode:"none" }, merge:false }) });
+      for (const c of ["taps", "ttt", "rps"]) await jf("api/col/" + c + pq, { method:"DELETE" });
+      await jf("api/wolf/unlock" + pq, { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
+      showAdmin("✅ All games reset. Gifts and clues are kept."); } catch (e) { say(explain(e), true); } };
   ask("#sh", "#shc"); unask("#sh", "#shc", "#shn"); ask("#rp", "#rpc"); unask("#rp", "#rpc", "#rpn");
   $("#shy").onclick = () => run(st => { const att = shuffle(CONFIG.names.filter(x => !st.na.includes(x))), non = shuffle(CONFIG.names.filter(x => st.na.includes(x)));
     const a = shuffle(att.map((_, i) => i + 1)), b = shuffle(non.map((_, i) => att.length + i + 1)); att.forEach((x, i) => st.nums[x] = a[i]); non.forEach((x, i) => st.nums[x] = b[i]); }, "✅ Done! Everyone has a NEW random number. Check the list below.");
@@ -645,7 +654,7 @@ const LROLE = { W:"🐺 Werewolf", S:"🔮 Seer", D:"💊 Doctor", V:"🧑 Villa
 /* LIVE-PURE-START */
 const wfAlive = (L, i) => (L.pl || []).includes(i) && !(L.dead || []).includes(i);
 // How many werewolves the system deals. 10 min = 2 wolves (as asked). 5 min = 1, 15 min = 3. Never more than a third of the players.
-const wfCount = (n, mins) => Math.max(1, Math.min(mins <= 5 ? 1 : mins <= 10 ? 2 : 3, Math.floor((n - 1) / 3)));
+const wfCount = n => Math.max(1, Math.min(n <= 8 ? 1 : n <= 17 ? 2 : 3, Math.floor((n - 1) / 3)));   // no game clock: the game ends when a side wins
 function wfWinner(L, R){ const a = (L.pl || []).filter(i => wfAlive(L, i)), w = a.filter(i => R[i] === "W").length; return w === 0 ? "village" : w >= a.length - w ? "wolves" : ""; }
 const wfTop = v => { const c = {}; v.forEach(t => c[t] = (c[t] || 0) + 1); const mx = Math.max(0, ...Object.values(c)), tops = Object.keys(c).filter(k => c[k] === mx).map(Number); return tops.length ? tops[Math.floor(Math.random() * tops.length)] : -1; };
 const wfActs = (taps, L, key) => Object.entries(taps).filter(([id, a]) => id.startsWith("a" + L.gid + "_") && a.ph === key).map(([id, a]) => [+id.split("_")[1], a.t]);
@@ -706,7 +715,7 @@ function drawLive(force){
   if (!force && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   LVSIG = sig;
   const L = LV.cfg.live || { mode:"none" }, ME = me ? CONFIG.names.indexOf(me) : -1, B = [];
-  let h = L.mode === "mlt" ? lvMlt(L, ME, B) : L.mode === "wolf" ? lvWolf(L, ME, B) : `<div class="card"><h2>⏳ Waiting for the host…</h2><p>The next game will start here soon. Keep this screen open!</p></div>`;
+  let h = L.mode === "wolf" ? lvWolf(L, ME, B) : `<div class="card"><h2>⏳ Waiting for the host…</h2><p>The next game will start here soon. Keep this screen open!</p></div>`;
   if (L.auto && L.ph === "over") { h += `<button class="btn full" id="wagain">🐺 Play again with 4 bots</button>`; B.push(() => { $("#wagain").onclick = startBotWolf; }); }
   if (LADM && !L.auto) h += lvAdmin(L, B);
   el.innerHTML = h; B.forEach(f => f());
@@ -764,13 +773,13 @@ function lvWolf(L, ME, B){
 }
 function lvAdmin(L, B){
   const pl = L.pl || [], gid = () => Date.now().toString(36), att = CONFIG.names.map((n, i) => i).filter(i => !notAtt(CONFIG.names[i]));
-  const W = LV.wolf && LV.wolf.gid === L.gid ? LV.wolf : null, R = W ? W.roles : null, mins = L.min || 10, disc = L.disc ?? 3;
+  const W = LV.wolf && LV.wolf.gid === L.gid ? LV.wolf : null, R = W ? W.roles : null, disc = L.disc ?? 3;
   const bt = (id, t, alt) => `<button class="btn ${alt ? "alt " : ""}full" id="${id}" style="margin-top:10px">${t}</button>`;
-  let h = `<div class="card" style="background:#ffe9a8"><h2>🛠 Host controls</h2><div id="ln" class="msg"></div><div class="accs">${[["mlt","😂 Most Likely To"],["wolf","🐺 Werewolf"]].map(([m, t]) => `<button class="btn ${L.mode === m ? "" : "alt"} lm" data-m="${m}">${t}</button>`).join("")}</div>${bt("lstop", "⏹ Stop / clear the screen", 1)}`;
+  let h = `<div class="card" style="background:#ffe9a8"><h2>🛠 Host controls</h2><div id="ln" class="msg"></div>${[["wolf","🐺 Werewolf"]].map(([m, t]) => `<button class="btn ${L.mode === m ? "" : "alt"} full lm" data-m="${m}">${t}</button>`).join("")}${bt("lstop", "⏹ Stop / clear the screen", 1)}`;
   const say = (t, bad) => { const e = $("#ln"); if (e) { e.className = "msg " + (bad ? "no" : "ok"); e.textContent = t; } };
   const go = async fn => { try { await fn(); } catch (e) { say("Could not save: " + (e.message || e), true); } };
   const on = (id, fn) => B.push(() => { const e = $("#" + id); if (e) e.onclick = () => go(fn); });
-  const newWolf = () => putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:L.bots ? pl : att, dead:[], msg:"", min:mins, disc, bots:!!L.bots, w:L.w });
+  const newWolf = () => putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:L.bots ? pl : att, dead:[], msg:"", disc, bots:!!L.bots, w:L.w });
   // the server keeps roles secret until the end; when a game ends, everyone who played gets their gift unlocked
   const finish = async n => { if (n.ph === "over") await markWolfDone(n.pl || []); if (n.ph === "day") n.dend = disc ? Date.now() + disc * 60000 : 0; await putLive(n); };
   B.push(() => app.querySelectorAll(".lm").forEach(b => b.onclick = () => go(() => { const m = b.dataset.m; if (L.mode === m && !confirm("Restart this game?")) return;
@@ -784,19 +793,17 @@ function lvAdmin(L, B){
   if (L.mode === "wolf") {
     const tip = t => `<p class="tip" style="color:var(--ink);margin-top:10px">${t}</p>`;
     if (L.ph === "lobby") {
-      const nw = L.bots && L.w ? Math.min(L.w, Math.ceil(pl.length / 2) - 1) : wfCount(pl.length, mins);
-      h += tip(`Players: <b>${pl.length}</b> · Game length: <b>${mins} min</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}.${L.bots && L.w ? "" : " Nobody, not even you, chooses who."}` : "<br>Need at least 5 players."}`)
-        + `<div class="opts">${[5, 10, 15, 20, 30].map(m => `<button class="btn ${m === mins ? "" : "alt"} wmin" data-m="${m}">${m} min</button>`).join("")}</div>`
+      const nw = L.bots && L.w ? Math.min(L.w, Math.ceil(pl.length / 2) - 1) : wfCount(pl.length);
+      h += tip(`Players: <b>${pl.length}</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}.${L.bots && L.w ? "" : " Nobody, not even you, chooses who."}` : "<br>Need at least 5 players."}`)
         + tip(`💬 Discussion after each night: <b>${disc ? disc + " min" : "none"}</b> (voting opens after it)`) + `<div class="opts">${[0, 1, 2, 3, 5].map(m => `<button class="btn ${m === disc ? "" : "alt"} wdsc" data-m="${m}">${m ? m + " min" : "None"}</button>`).join("")}</div>`
         + (L.bots ? tip(`🐺 Werewolves: <b>${nw}</b> (practice only: you choose)`) + `<div class="opts">${[0, 1, 2, 3, 4].map(w => `<button class="btn ${(L.w || 0) === w ? "" : "alt"} wwn" data-w="${w}">${w ? w : "Auto"}</button>`).join("")}</div>` + tip(`🤖 Players (you + bots): <b>${pl.length}</b>`) + `<div class="opts">${[5, 8, 12, 17, 18].map(n => `<button class="btn ${n === pl.length ? "" : "alt"} wbn" data-n="${n}">${n}</button>`).join("")}</div>` : "")
         + (L.bots ? "" : bt("wb", "Only attending (" + att.length + ")", 1) + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1)) + (pl.length >= 5 ? bt("wr", "🎲 Deal secret roles") : "");
-      B.push(() => app.querySelectorAll(".wmin").forEach(b => b.onclick = () => go(() => putLive({ ...L, min:+b.dataset.m }))));
       B.push(() => app.querySelectorAll(".wwn").forEach(b => b.onclick = () => go(() => putLive({ ...L, w:+b.dataset.w }))));
       B.push(() => app.querySelectorAll(".wdsc").forEach(b => b.onclick = () => go(() => putLive({ ...L, disc:+b.dataset.m }))));
       B.push(() => app.querySelectorAll(".wbn").forEach(b => b.onclick = () => go(() => { const ME = Math.max(0, CONFIG.names.indexOf(me)), o = shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, +b.dataset.n - 1); return putLive({ ...L, pl:[ME, ...o].sort((a, c) => a - c) }); })));
       on("wa", () => putLive({ ...L, pl:CONFIG.names.map((n, i) => i) })); on("wb", () => putLive({ ...L, pl:att }));
       on("wr", async () => { LV.wolf = await wpost("deal", { gid:L.gid, pl, w:nw }, pinQ()); await putLive({ ...L, ph:"ready", nw, msg:"🎭 Roles are handed out! Check your secret role. There are " + nw + " werewol" + (nw > 1 ? "ves" : "f") + " among you…" }); });
-    } else if (L.ph === "ready") { h += bt("ws", "🌙 Start night 1 (starts the " + mins + " min clock)"); on("ws", () => putLive({ ...L, ph:"night", r:1, end:Date.now() + mins * 60000, msg:"🌙 Night 1 falls. Close your eyes…" })); }
+    } else if (L.ph === "ready") { h += bt("ws", "🌙 Start night 1"); on("ws", () => putLive({ ...L, ph:"night", r:1, end:0, msg:"🌙 Night 1 falls. Close your eyes…" })); }
     else if (!R && L.ph !== "over") h += tip("Loading the secret roles…");
     else if (L.ph === "night") {
       const need = pl.filter(i => wfAlive(L, i) && "WSD".includes(R[i])), acts = W.acts["n" + L.r] || {}, got = need.filter(i => i in acts).length;
@@ -807,7 +814,6 @@ function lvAdmin(L, B){
         on("wde", () => putLive({ ...L, dend:0 })); on("wdp", () => putLive({ ...L, dend:L.dend + 60000 })); }
       h += tip(`Votes in: <b>${got}/${al.length}</b>`) + bt("wd", "🗳️ Count the votes"); on("wd", () => finish(wfDay(L, R, LV.taps)));
     } else if (L.ph === "over") { h += tip("🎁 Everyone who played now has their gift number unlocked.") + bt("wnew", "New Werewolf game", 1); on("wnew", newWolf); }
-    if (R && (L.ph === "night" || L.ph === "day") && wfLeft(L) === 0) { h += bt("wt", "⏱ Time's up: end the game now"); on("wt", () => finish(wfTimeUp(L, R))); }
     h += bt("wu", "🔓 Unlock phones (if someone changed phone)", 1); on("wu", async () => { await wpost("unlock", {}, pinQ()); say("✅ People can now open their role on a new phone."); });
     if (R) h += `<details style="margin-top:10px"><summary><b>Admin master sheet (don't show anyone!)</b></summary><table><tr><th>Player</th><th>Role</th><th>Status</th></tr>${pl.map(i => `<tr><td style="text-align:left">${esc(CONFIG.names[i])}</td><td>${LROLE[R[i]]}</td><td>${wfAlive(L, i) ? "Alive" : "💀 Out #" + ((L.dead || []).indexOf(i) + 1)}</td></tr>`).join("")}</table></details>`;
   }
@@ -877,21 +883,20 @@ function botTick(){
 function startBotWolf(){
   const ME = Math.max(0, CONFIG.names.indexOf(me)), others = shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, 4), pl = [ME, ...others].sort((a, b) => a - b), gid = "b" + Date.now().toString(36);
   pxWolf("deal", { gid, pl, w:1 }); PX.wait = 0;
-  PX.col.cfg.live = { mode:"wolf", gid, ph:"night", r:1, pl, dead:[], msg:"🎭 5 players, and 1 of them is a werewolf… 🌙 Night 1 falls. Close your eyes…", min:10, nw:1, end:Date.now() + 10 * 60000, auto:true };
+  PX.col.cfg.live = { mode:"wolf", gid, ph:"night", r:1, pl, dead:[], msg:"🎭 5 players, and 1 of them is a werewolf… 🌙 Night 1 falls. Close your eyes…", nw:1, auto:true };
   MYROLE = null; WLOAD = ""; showLive(false, showHub);
 }
 // the same as the real game: you are the host (and a player), with the real host buttons
 function startHostWolf(){
   const ME = Math.max(0, CONFIG.names.indexOf(me)), pl = [ME, ...shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, 16)].sort((a, b) => a - b);
-  PX.wolf = null; PX.wacts = {}; PX.col.cfg.live = { mode:"wolf", gid:"h" + Date.now().toString(36), ph:"lobby", r:0, pl, dead:[], msg:"", min:10, bots:true };
+  PX.wolf = null; PX.wacts = {}; PX.col.cfg.live = { mode:"wolf", gid:"h" + Date.now().toString(36), ph:"lobby", r:0, pl, dead:[], msg:"", bots:true };
   MYROLE = null; WLOAD = ""; showLive(true, showHub);
 }
 function pxAutoHost(L){
   if (!PX.wolf || PX.wolf.gid !== L.gid || (L.ph !== "night" && L.ph !== "day")) return;
   const R = PX.wolf.roles, al = (L.pl || []).filter(i => wfAlive(L, i)), C = PX.col;
   let n = null;
-  if (wfLeft(L) === 0) n = wfTimeUp(L, R);
-  else if (L.ph === "night") { const acts = PX.wacts["n" + L.r] || {}; if (al.filter(i => "WSD".includes(R[i])).every(i => acts[i] != null) && ++PX.wait > 2) n = wfNight(L, R, acts); }
+  if (L.ph === "night") { const acts = PX.wacts["n" + L.r] || {}; if (al.filter(i => "WSD".includes(R[i])).every(i => acts[i] != null) && ++PX.wait > 2) n = wfNight(L, R, acts); }
   else { const got = al.filter(i => { const v = C.taps["a" + L.gid + "_" + i]; return v && v.ph === "d" + L.r; }); if (got.length === al.length && ++PX.wait > 2) n = wfDay(L, R, C.taps); }
   if (!n) return; PX.wait = 0; C.cfg.live = n;
   if (n.ph === "over") C.cfg.wfdone = { ep:(CFG && CFG.ep) || 0, ids:[...new Set([...((C.cfg.wfdone && C.cfg.wfdone.ids) || []), ...n.pl])] };
@@ -904,8 +909,9 @@ function startPractice(){
   PX.col.ttt.m0_2 = { players:[0, 2], x:2, o:0, board:"_________", turn:2, status:"play", from:2, round:1 };
   PX.col.rps.m0_5 = { players:[0, 5], from:5, open:true, round:1, ties:0 };
   document.body.style.paddingBottom = "64px";
-  document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--sun);border-top:3px solid var(--ink);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">🤖 Practice mode · nothing counts<button class="back" id="pxx" style="min-height:38px;padding:6px 14px">Exit</button></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--sun);border-top:3px solid var(--ink);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">🤖 Practice · nothing counts<span style="display:flex;gap:8px"><button class="back" id="pxr" style="min-height:38px;padding:6px 12px">🔄 Reset</button><button class="back" id="pxx" style="min-height:38px;padding:6px 12px">Exit</button></span></div>`);
   $("#pxx").onclick = () => location.replace(location.pathname);
+  $("#pxr").onclick = () => location.replace(location.pathname + "?practice");   // a fresh practice: all games, bots and progress start over
   setInterval(botTick, 900);
   return pick(0);
 }
