@@ -66,6 +66,7 @@ th,td{border:2px solid var(--ink);padding:5px;text-align:center}
 .pbar{height:16px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;margin-bottom:10px}.pbar>div{height:100%;background:var(--sun);transition:width .2s}
 @media(max-width:460px){.accs{grid-template-columns:1fr}h2{font-size:1.2rem}#arena{height:min(340px,50vh)!important}}
 .tg{min-width:136px;border:3px solid var(--ink);border-radius:14px;padding:12px 8px;font-weight:900;box-shadow:0 4px 0 var(--ink)}.tg.on{background:var(--mint)}.tg.off{background:#ff8fa3}.tg:active{transform:translateY(3px);box-shadow:none}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts .btn{flex:1;padding:10px 4px;font-size:.95rem;min-width:56px}
 .fade{animation:in .35s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -217,7 +218,8 @@ function showHub(){
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
   $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🎉</span><span><b>Live Party</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
-  if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf; }
+  if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
+    $("#bwb").insertAdjacentHTML("afterend", `<button class="gcard" id="bwh"><span class="ic" style="background:var(--sun)">🛠</span><span><b>Host Werewolf with 16 bots</b><span class="s">Like the real night: 17 players, same host buttons</span></span><span class="st">▶️</span></button>`); $("#bwh").onclick = startHostWolf; }
 }
 
 async function startGame(i){
@@ -665,6 +667,9 @@ function wfDay(L, R, taps){
 }
 // when the clock runs out: if any werewolf is still alive, the werewolves win
 function wfTimeUp(L, R){ const n = { ...L, msg:"⏱ Time's up!" }; wfEnd(n, (L.pl || []).some(i => wfAlive(L, i) && R[i] === "W") ? "wolves" : "village", R); return n; }
+// day discussion: voting opens when the discussion clock runs out (or the host ends it early)
+const wfTalk = L => L.ph === "day" && L.dend ? Math.max(0, Math.ceil((L.dend - Date.now()) / 1000)) : 0;
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const wfLeft = L => L.end && (L.ph === "night" || L.ph === "day") ? Math.max(0, Math.ceil((L.end - Date.now()) / 1000)) : -1;
 /* LIVE-PURE-END */
 let LV = { cfg:{}, taps:{}, wolf:null }, LVSIG = "", LADM = false, MYROLE = null, WLOAD = "";
@@ -692,7 +697,8 @@ function showLive(adm, back){
   if (OFFLINE) return needNet($("#lv"));
   ["cfg", "taps"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); if (c === "cfg") WDONE = LV.cfg.wfdone || WDONE; drawLive(); }, LADM ? 2000 : 3000));
   if (LADM) { const ch = changed(); let first = true; const tick = async () => { try { if (await ch(["wolf", "cfg"], first)) { first = false; LV.wolf = await jf("api/wolf/all" + pinQ()); drawLive(); } } catch (e) { ch.reset(); } }; tick(); T.every(tick, 2000); }
-  let was = -1; T.every(() => { const L = LV.cfg.live || {}, s = wfLeft(L), c = $("#wclk"); if (c) c.textContent = clockTxt(L); if (s === 0 && was > 0 && LADM) drawLive(true); was = s; }, 1000);
+  let was = -1, wasD = -1; T.every(() => { const L = LV.cfg.live || {}, s = wfLeft(L), c = $("#wclk"); if (c) c.textContent = clockTxt(L); if (s === 0 && was > 0 && LADM) drawLive(true); was = s;
+    const d = wfTalk(L); app.querySelectorAll(".wdis").forEach(e => e.textContent = mmss(d)); if (d === 0 && wasD > 0) drawLive(true); wasD = d; }, 1000);
 }
 function drawLive(force){
   const el = $("#lv"); if (!el) return;
@@ -749,7 +755,8 @@ function lvWolf(L, ME, B){
       else { h += pick(pl.filter(i => alive(i) && i !== ME), "🔮 Who do you want to investigate? (one per night)"); acting = "n"; } }
     else if (r === "D") { h += pick(pl.filter(alive), "💊 Who do you want to protect?"); acting = "n"; }
     else h += `<div class="card"><h2>😴 Night time</h2><p>Close your eyes… the wolves are choosing.</p></div>`;
-  } else if (up && L.ph === "day") { h += pick(pl.filter(i => alive(i) && i !== ME), "🗳️ Vote someone out"); acting = "d"; }
+  } else if (up && L.ph === "day" && wfTalk(L) > 0) { h += `<div class="card"><h2>💬 Discussion time</h2><p class="code wdis" style="font-size:3rem">${mmss(wfTalk(L))}</p><p>Talk it over: who is the werewolf? Voting opens when the clock reaches 0.</p></div>`; }
+  else if (up && L.ph === "day") { h += pick(pl.filter(i => alive(i) && i !== ME), "🗳️ Vote someone out"); acting = "d"; }
   if (acting) B.push(() => app.querySelectorAll(".ac").forEach(b => b.onclick = () => { const t = +b.dataset.i;
     if (acting === "n") return nightAct(t);
     const d = { ph:key, t }; LV.taps["a" + L.gid + "_" + ME] = d; DB.doc("taps/a" + L.gid + "_" + ME).set(d); drawLive(true); }));
@@ -757,15 +764,15 @@ function lvWolf(L, ME, B){
 }
 function lvAdmin(L, B){
   const pl = L.pl || [], gid = () => Date.now().toString(36), att = CONFIG.names.map((n, i) => i).filter(i => !notAtt(CONFIG.names[i]));
-  const W = LV.wolf && LV.wolf.gid === L.gid ? LV.wolf : null, R = W ? W.roles : null, mins = L.min || 10;
+  const W = LV.wolf && LV.wolf.gid === L.gid ? LV.wolf : null, R = W ? W.roles : null, mins = L.min || 10, disc = L.disc ?? 3;
   const bt = (id, t, alt) => `<button class="btn ${alt ? "alt " : ""}full" id="${id}" style="margin-top:10px">${t}</button>`;
   let h = `<div class="card" style="background:#ffe9a8"><h2>🛠 Host controls</h2><div id="ln" class="msg"></div><div class="accs">${[["mlt","😂 Most Likely To"],["wolf","🐺 Werewolf"]].map(([m, t]) => `<button class="btn ${L.mode === m ? "" : "alt"} lm" data-m="${m}">${t}</button>`).join("")}</div>${bt("lstop", "⏹ Stop / clear the screen", 1)}`;
   const say = (t, bad) => { const e = $("#ln"); if (e) { e.className = "msg " + (bad ? "no" : "ok"); e.textContent = t; } };
   const go = async fn => { try { await fn(); } catch (e) { say("Could not save: " + (e.message || e), true); } };
   const on = (id, fn) => B.push(() => { const e = $("#" + id); if (e) e.onclick = () => go(fn); });
-  const newWolf = () => putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:att, dead:[], msg:"", min:mins });
+  const newWolf = () => putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:L.bots ? pl : att, dead:[], msg:"", min:mins, disc, bots:!!L.bots, w:L.w });
   // the server keeps roles secret until the end; when a game ends, everyone who played gets their gift unlocked
-  const finish = async n => { if (n.ph === "over") await markWolfDone(n.pl || []); await putLive(n); };
+  const finish = async n => { if (n.ph === "over") await markWolfDone(n.pl || []); if (n.ph === "day") n.dend = disc ? Date.now() + disc * 60000 : 0; await putLive(n); };
   B.push(() => app.querySelectorAll(".lm").forEach(b => b.onclick = () => go(() => { const m = b.dataset.m; if (L.mode === m && !confirm("Restart this game?")) return;
     if (m === "mlt") return putLive({ mode:"mlt", gid:gid(), q:0, show:false });
     return newWolf(); })));
@@ -777,11 +784,16 @@ function lvAdmin(L, B){
   if (L.mode === "wolf") {
     const tip = t => `<p class="tip" style="color:var(--ink);margin-top:10px">${t}</p>`;
     if (L.ph === "lobby") {
-      const nw = wfCount(pl.length, mins);
-      h += tip(`Players: <b>${pl.length}</b> · Game length: <b>${mins} min</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}. Nobody, not even you, chooses.` : "<br>Need at least 5 players."}`)
-        + `<div class="accs">${[5, 10, 15].map(m => `<button class="btn ${m === mins ? "" : "alt"} wmin" data-m="${m}">${m} min</button>`).join("")}</div>`
-        + bt("wb", "Only attending (" + att.length + ")", 1) + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1) + (pl.length >= 5 ? bt("wr", "🎲 Deal secret roles") : "");
+      const nw = L.bots && L.w ? Math.min(L.w, Math.ceil(pl.length / 2) - 1) : wfCount(pl.length, mins);
+      h += tip(`Players: <b>${pl.length}</b> · Game length: <b>${mins} min</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}.${L.bots && L.w ? "" : " Nobody, not even you, chooses who."}` : "<br>Need at least 5 players."}`)
+        + `<div class="opts">${[5, 10, 15, 20, 30].map(m => `<button class="btn ${m === mins ? "" : "alt"} wmin" data-m="${m}">${m} min</button>`).join("")}</div>`
+        + tip(`💬 Discussion after each night: <b>${disc ? disc + " min" : "none"}</b> (voting opens after it)`) + `<div class="opts">${[0, 1, 2, 3, 5].map(m => `<button class="btn ${m === disc ? "" : "alt"} wdsc" data-m="${m}">${m ? m + " min" : "None"}</button>`).join("")}</div>`
+        + (L.bots ? tip(`🐺 Werewolves: <b>${nw}</b> (practice only: you choose)`) + `<div class="opts">${[0, 1, 2, 3, 4].map(w => `<button class="btn ${(L.w || 0) === w ? "" : "alt"} wwn" data-w="${w}">${w ? w : "Auto"}</button>`).join("")}</div>` + tip(`🤖 Players (you + bots): <b>${pl.length}</b>`) + `<div class="opts">${[5, 8, 12, 17, 18].map(n => `<button class="btn ${n === pl.length ? "" : "alt"} wbn" data-n="${n}">${n}</button>`).join("")}</div>` : "")
+        + (L.bots ? "" : bt("wb", "Only attending (" + att.length + ")", 1) + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1)) + (pl.length >= 5 ? bt("wr", "🎲 Deal secret roles") : "");
       B.push(() => app.querySelectorAll(".wmin").forEach(b => b.onclick = () => go(() => putLive({ ...L, min:+b.dataset.m }))));
+      B.push(() => app.querySelectorAll(".wwn").forEach(b => b.onclick = () => go(() => putLive({ ...L, w:+b.dataset.w }))));
+      B.push(() => app.querySelectorAll(".wdsc").forEach(b => b.onclick = () => go(() => putLive({ ...L, disc:+b.dataset.m }))));
+      B.push(() => app.querySelectorAll(".wbn").forEach(b => b.onclick = () => go(() => { const ME = Math.max(0, CONFIG.names.indexOf(me)), o = shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, +b.dataset.n - 1); return putLive({ ...L, pl:[ME, ...o].sort((a, c) => a - c) }); })));
       on("wa", () => putLive({ ...L, pl:CONFIG.names.map((n, i) => i) })); on("wb", () => putLive({ ...L, pl:att }));
       on("wr", async () => { LV.wolf = await wpost("deal", { gid:L.gid, pl, w:nw }, pinQ()); await putLive({ ...L, ph:"ready", nw, msg:"🎭 Roles are handed out! Check your secret role. There are " + nw + " werewol" + (nw > 1 ? "ves" : "f") + " among you…" }); });
     } else if (L.ph === "ready") { h += bt("ws", "🌙 Start night 1 (starts the " + mins + " min clock)"); on("ws", () => putLive({ ...L, ph:"night", r:1, end:Date.now() + mins * 60000, msg:"🌙 Night 1 falls. Close your eyes…" })); }
@@ -791,6 +803,8 @@ function lvAdmin(L, B){
       h += tip(`Night actions in: <b>${got}/${need.length}</b>`) + bt("wn", "🌅 Resolve the night"); on("wn", () => finish(wfNight(L, R, acts)));
     } else if (L.ph === "day") {
       const al = pl.filter(i => wfAlive(L, i)), got = wfActs(LV.taps, L, "d" + L.r).filter(([i]) => al.includes(i)).length;
+      if (wfTalk(L) > 0) { h += tip(`💬 Discussion: <b class="wdis">${mmss(wfTalk(L))}</b> left, then voting opens`) + bt("wde", "⏭ End discussion, open voting now") + bt("wdp", "➕ 1 more minute", 1);
+        on("wde", () => putLive({ ...L, dend:0 })); on("wdp", () => putLive({ ...L, dend:L.dend + 60000 })); }
       h += tip(`Votes in: <b>${got}/${al.length}</b>`) + bt("wd", "🗳️ Count the votes"); on("wd", () => finish(wfDay(L, R, LV.taps)));
     } else if (L.ph === "over") { h += tip("🎁 Everyone who played now has their gift number unlocked.") + bt("wnew", "New Werewolf game", 1); on("wnew", newWolf); }
     if (R && (L.ph === "night" || L.ph === "day") && wfLeft(L) === 0) { h += bt("wt", "⏱ Time's up: end the game now"); on("wt", () => finish(wfTimeUp(L, R))); }
@@ -803,7 +817,7 @@ function lvAdmin(L, B){
 /* ============ PRACTICE MODE: play alone with bots ============
    Everything stays on this phone: a pretend server in memory, made-up bot names,
    progress kept in memory only. Real guests' wins, gifts and Werewolf games are never touched. */
-const PX_NAMES = ["You","Aina (bot)","Ben (bot)","Chloe (bot)","Dev (bot)","Elena (bot)","Farid (bot)","Grace (bot)","Hafiz (bot)","Ivy (bot)","Jason (bot)","Kavya (bot)","Liam (bot)","Mei (bot)","Nadia (bot)","Omar (bot)","Priya (bot)"];
+const PX_NAMES = ["You","Aina (bot)","Ben (bot)","Chloe (bot)","Dev (bot)","Elena (bot)","Farid (bot)","Grace (bot)","Hafiz (bot)","Ivy (bot)","Jason (bot)","Kavya (bot)","Liam (bot)","Mei (bot)","Nadia (bot)","Omar (bot)","Priya (bot)","Quinn (bot)"];
 const PX = { col:{ rps:{}, wins:{}, taps:{}, ttt:{}, cfg:{} }, wolf:null, wacts:{} };
 const pxPick = a => a[Math.floor(Math.random() * a.length)], pxChance = x => Math.random() < x;
 async function mockApi(u, o){
@@ -854,7 +868,7 @@ function botTick(){
       al.forEach(i => { if (i === ME || !"WSD".includes(R[i]) || acts[i] != null || !pxChance(.35)) return;
         const pack = al.find(j => R[j] === "W" && acts[j] != null), opts = R[i] === "W" ? al.filter(t => R[t] !== "W") : R[i] === "S" ? al.filter(t => t !== i) : al;
         if (opts.length) pxAct(i, R[i] === "W" && pack != null ? acts[pack] : pxPick(opts)); }); }
-    if (L.ph === "day") { const votes = al.map(i => C.taps["a" + L.gid + "_" + i]).filter(v => v && v.ph === "d" + L.r).map(v => v.t);
+    if (L.ph === "day" && !wfTalk(L)) { const votes = al.map(i => C.taps["a" + L.gid + "_" + i]).filter(v => v && v.ph === "d" + L.r).map(v => v.t);
       al.forEach(i => { const k = "a" + L.gid + "_" + i, v = C.taps[k]; if (i === ME || (v && v.ph === "d" + L.r) || !pxChance(.3)) return;
         const opts = al.filter(t => t !== i && !(R[i] === "W" && R[t] === "W")), fav = votes.filter(t => opts.includes(t));
         if (opts.length) C.taps[k] = { ph:"d" + L.r, t: fav.length && pxChance(.5) ? pxPick(fav) : pxPick(opts) }; }); } }
@@ -865,6 +879,12 @@ function startBotWolf(){
   pxWolf("deal", { gid, pl, w:1 }); PX.wait = 0;
   PX.col.cfg.live = { mode:"wolf", gid, ph:"night", r:1, pl, dead:[], msg:"🎭 5 players, and 1 of them is a werewolf… 🌙 Night 1 falls. Close your eyes…", min:10, nw:1, end:Date.now() + 10 * 60000, auto:true };
   MYROLE = null; WLOAD = ""; showLive(false, showHub);
+}
+// the same as the real game: you are the host (and a player), with the real host buttons
+function startHostWolf(){
+  const ME = Math.max(0, CONFIG.names.indexOf(me)), pl = [ME, ...shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, 16)].sort((a, b) => a - b);
+  PX.wolf = null; PX.wacts = {}; PX.col.cfg.live = { mode:"wolf", gid:"h" + Date.now().toString(36), ph:"lobby", r:0, pl, dead:[], msg:"", min:10, bots:true };
+  MYROLE = null; WLOAD = ""; showLive(true, showHub);
 }
 function pxAutoHost(L){
   if (!PX.wolf || PX.wolf.gid !== L.gid || (L.ph !== "night" && L.ph !== "day")) return;
@@ -894,7 +914,7 @@ if (location.protocol.startsWith("http") && /\.html$/.test(location.pathname)) h
 history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
 addEventListener("popstate", () => { const b = $("#bk"); if (b) { b.click(); history.pushState({ s:1 }, ""); } });   // phone back button = on-screen back button
 (async () => {
-  if (new URLSearchParams(location.search).has("practice")) { await startPractice(); if (new URLSearchParams(location.search).has("wolf")) startBotWolf(); return; }
+  if (new URLSearchParams(location.search).has("practice")) { await startPractice(); const q = new URLSearchParams(location.search); if (q.has("wolf")) startBotWolf(); else if (q.has("host")) startHostWolf(); return; }
   await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2500))]); showAccounts();
   const i = parseInt(new URLSearchParams(location.search).get("p"), 10) - 1; if (i >= 0 && i < CONFIG.names.length) pick(i);
 })();
