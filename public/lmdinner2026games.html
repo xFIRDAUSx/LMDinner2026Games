@@ -125,7 +125,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const app = $("#app");
 const OFFLINE = false;   // the offline backup copy has this set to true
 let NET = false;
-const ping = () => Promise.race([fetch("api/col/wins").then(r => r.ok).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]);
+const ping = () => Promise.race([fetch("api/ver").then(r => r.ok).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]);
 const COLORS = ["#ff4f9a","#ffd23f","#2de2b0","#4cc9f0","#ff9f43","#b794f6"];
 
 /* ---- storage (works offline; falls back to memory) ---- */
@@ -496,11 +496,21 @@ function gOdd(el, win){
 let DB = null;
 const jf = async (u, o) => { const r = await fetch(u, o); if (!r.ok) { let m = String(r.status); try { m += " " + (await r.json()).error; } catch (e) {} throw new Error(m); } return r.json(); };
 const snapOf = (id, d) => ({ id, exists: d != null, data: () => d == null ? undefined : d });
+/* Light polling: each check asks only for small version numbers (shared by every list on screen);
+   a list is downloaded again only when it changed, after this phone saved something, or every 30s as a safety net.
+   Nothing is checked while the screen is off or the app is in the background. */
+let VER = null, VERT = 0, MINE = 0;
+const verNow = () => { if (!VER || Date.now() - VERT > 700) { VERT = Date.now(); VER = jf("api/ver").then(r => r.v || {}, () => null); } return VER; };
+const changed = () => { let seen = null, mine = -1, t = 0;
+  const f = async (c, force) => { const v = await verNow(), now = Date.now(), k = v && JSON.stringify(c.map(x => v[x] || 0));
+    if (!force && k && k === seen && mine === MINE && now - t < 30000) return false; seen = k; mine = MINE; t = now; return true; }; f.reset = () => { seen = null; }; return f; };
+const awake = () => !document.hidden;
 DB = {
-  doc: p => { const [c, i] = p.split("/"), u = "api/doc/" + c + "/" + i, put = (data, merge) => jf(u, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data, merge }) });
+  doc: p => { const [c, i] = p.split("/"), u = "api/doc/" + c + "/" + i, put = (data, merge) => jf(u, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data, merge }) }).then(r => { MINE++; VER = null; return r; });
     return { get: async () => snapOf(i, (await jf(u)).data), set: d => put(d, false), update: d => put(d, true) }; },
-  collection: c => ({ onSnapshot: (f, _e, ms) => { let last = ""; const tick = async () => { try { const r = await jf("api/col/" + c), j = JSON.stringify(r);
-      if (j !== last) { last = j; f({ docs: r.docs.map(x => snapOf(x.id, x.data)) }); } } catch (e) {} }; tick(); const id = setInterval(tick, ms || 800); return () => clearInterval(id); } })
+  collection: c => ({ onSnapshot: (f, _e, ms) => { let last = "", first = true, busy = false; const ch = changed(), tick = async () => { if (busy || (!first && !awake())) return; busy = true;
+      try { if (await ch([c], first)) { first = false; const r = await jf("api/col/" + c), j = JSON.stringify(r);
+      if (j !== last) { last = j; f({ docs: r.docs.map(x => snapOf(x.id, x.data)) }); } } } catch (e) { ch.reset(); } busy = false; }; tick(); const id = setInterval(tick, ms || 1500); return () => clearInterval(id); } })
 };
 const needNet = el => { el.innerHTML = `<div class="card"><h2>🌐 Online game</h2><p>This game needs internet. Check your internet and open your personal game link.</p></div>`; };
 const listen = (q, f, ms) => { const u = q.onSnapshot(f, () => {}, ms); T.list.push(["u", u]); };
@@ -677,8 +687,8 @@ function showLive(adm, back){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🎉 Live Party</span></div><div id="lv"></div></div>`;
   $("#bk").onclick = back;
   if (OFFLINE) return needNet($("#lv"));
-  ["cfg", "taps"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); if (c === "cfg") WDONE = LV.cfg.wfdone || WDONE; drawLive(); }, 2000));
-  if (LADM) { const tick = async () => { try { LV.wolf = await jf("api/wolf/all" + pinQ()); drawLive(); } catch (e) {} }; tick(); T.every(tick, 2000); }
+  ["cfg", "taps"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); if (c === "cfg") WDONE = LV.cfg.wfdone || WDONE; drawLive(); }, LADM ? 2000 : 3000));
+  if (LADM) { const ch = changed(); let first = true; const tick = async () => { try { if (await ch(["wolf", "cfg"], first)) { first = false; LV.wolf = await jf("api/wolf/all" + pinQ()); drawLive(); } } catch (e) { ch.reset(); } }; tick(); T.every(tick, 2000); }
   let was = -1; T.every(() => { const L = LV.cfg.live || {}, s = wfLeft(L), c = $("#wclk"); if (c) c.textContent = clockTxt(L); if (s === 0 && was > 0 && LADM) drawLive(true); was = s; }, 1000);
 }
 function drawLive(force){

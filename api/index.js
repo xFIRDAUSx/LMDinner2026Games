@@ -9,6 +9,14 @@ const redis = async cmd => {
   const r = await fetch(URL_, { method: "POST", headers: { Authorization: "Bearer " + TOKEN }, body: JSON.stringify(cmd) });
   const j = await r.json(); if (j.error) throw new Error(j.error); return j.result;
 };
+// writes also bump a small version number, so phones only download a list again when it changed
+const VK = "lm:ver";
+const pipe = async cmds => {
+  const r = await fetch(URL_ + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + TOKEN }, body: JSON.stringify(cmds) });
+  const j = await r.json(); if (!Array.isArray(j)) throw new Error(j.error || "pipeline failed");
+  j.forEach(x => { if (x.error) throw new Error(x.error); }); return j.map(x => x.result);
+};
+const bump = c => ["HINCRBY", VK, c, "1"];
 const getJ = async (k, f) => { const v = await redis(["HGET", k, f]); return v ? JSON.parse(v) : null; };
 const bodyOf = req => { const j = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body; return j && typeof j === "object" ? j : {}; };
 const isId = v => Number.isInteger(v) && v >= 0 && v < 1000;
@@ -22,7 +30,7 @@ async function wolf(a, req, pinOk, send){
     if (n < 4 || !b.gid) return send(400, { error: "need at least 4 players" });
     for (let i = n - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pl[i], pl[j]] = [pl[j], pl[i]]; }
     const roles = {}; pl.forEach((id, k) => roles[id] = k < w ? "W" : k === w && n >= 6 ? "S" : k === w + 1 && n >= 7 ? "D" : "V");
-    await redis(["DEL", WK]); await redis(["HSET", WK, "g", JSON.stringify({ gid: String(b.gid), roles })]);
+    await pipe([["DEL", WK], ["HSET", WK, "g", JSON.stringify({ gid: String(b.gid), roles })], bump("wolf")]);
     return send(200, { gid: String(b.gid), roles, acts: {} });
   }
   if (a === "all") {   // host: everything, to run the game
@@ -53,7 +61,7 @@ async function wolf(a, req, pinOk, send){
     if (!"WSD".includes(role) || !up(p)) return send(403, { error: "you cannot act tonight" });
     if (!isId(t) || !up(t) || (role === "W" && g.roles[t] === "W") || (role === "S" && t === p)) return send(400, { error: "bad target" });
     if (role === "S") { const old = await redis(["HGET", WK, f]); if (old != null) return send(200, { t: +old, wolf: g.roles[old] === "W", locked: true }); }
-    await redis(["HSET", WK, f, String(t)]);
+    await pipe([["HSET", WK, f, String(t)], bump("wolf")]);
     return send(200, role === "S" ? { t, wolf: g.roles[t] === "W" } : { t });
   }
   send(404, { error: "not found" });
@@ -65,10 +73,14 @@ module.exports = async (req, res) => {
   try {
     if (!URL_ || !TOKEN) return send(500, { error: "database not connected" });
     const pinOk = url.searchParams.get("pin") === PIN;
+    if (p[1] === "ver") {   // tiny check that every phone makes; the CDN may share one answer for a second
+      const a = (await redis(["HGETALL", VK])) || [], v = {}; for (let i = 0; i < a.length; i += 2) v[a[i]] = +a[i + 1];
+      res.setHeader("Cache-Control", "no-store"); res.setHeader("Vercel-CDN-Cache-Control", "max-age=1"); return res.status(200).json({ v });
+    }
     if (p[1] === "wolf") return await wolf(p[2], req, pinOk, send);
     if (!COLS.includes(p[2])) return send(404, { error: "not found" });
     const key = "lm:" + p[2];
-    if (req.method === "DELETE" && p[1] === "col") { if (!pinOk) return send(403, { error: "wrong pin" }); await redis(["DEL", key]); return send(200, { ok: true }); }
+    if (req.method === "DELETE" && p[1] === "col") { if (!pinOk) return send(403, { error: "wrong pin" }); await pipe([["DEL", key], bump(p[2])]); return send(200, { ok: true }); }
     if (p[1] === "col") { const a = (await redis(["HGETALL", key])) || [], docs = []; for (let i = 0; i < a.length; i += 2) docs.push({ id: a[i], data: JSON.parse(a[i + 1]) }); return send(200, { docs }); }
     if (p[1] === "doc" && /^[A-Za-z0-9_-]{1,40}$/.test(p[3] || "")) {
       if (req.method === "GET") { const v = await redis(["HGET", key, p[3]]); return send(200, { data: v ? JSON.parse(v) : null }); }
@@ -77,7 +89,7 @@ module.exports = async (req, res) => {
         const j = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
         if (!j || !j.data || typeof j.data !== "object") return send(400, { error: "bad request" });
         let d = j.data; if (j.merge) { const v = await redis(["HGET", key, p[3]]); d = Object.assign({}, v ? JSON.parse(v) : {}, d); }
-        await redis(["HSET", key, p[3], JSON.stringify(d)]); return send(200, { ok: true });
+        await pipe([["HSET", key, p[3], JSON.stringify(d)], bump(p[2])]); return send(200, { ok: true });
       }
     }
     send(404, { error: "not found" });
