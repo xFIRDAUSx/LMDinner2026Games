@@ -209,6 +209,7 @@ function showHub(){
   $("#bk").onclick = showAccounts;
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
+  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🎉</span><span><b>Live Party</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
 }
 
 async function startGame(i){
@@ -265,8 +266,9 @@ function showPresent(fresh){
   const txt = CONFIG.presents[me] || (notAtt(me) ? CONFIG.notAttendText : CONFIG.defaultPresent);
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
   <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
-  <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p></div>`;
-  $("#bk").onclick = notAtt(me) ? showAccounts : showHub;
+  <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
+  <button class="btn full" id="lvb">🎉 Join the live party games</button></div>`;
+  $("#bk").onclick = notAtt(me) ? showAccounts : showHub; $("#lvb").onclick = () => showLive(false, () => showPresent(false));
   if (fresh) confetti(60);
 }
 
@@ -294,6 +296,7 @@ function showAdmin(note = "", bad = false){
   const fld = "width:100%;font:inherit;font-size:1.05rem;padding:12px;border:3px solid var(--ink);border-radius:14px;margin-bottom:10px;background:#fff";
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🛠 Admin</span></div>
   <div id="nt" class="card" style="display:none;font-weight:800"></div>
+  <button class="btn full" id="live" style="margin-bottom:14px">🎮 Run live games (host)</button>
   <div class="card"><h2>Who is coming?</h2><p class="tip" id="cnt">${count()}</p><p class="tip">Tap the button next to a name to switch it.</p>
   <input id="fq" type="text" placeholder="🔍 Search name" style="text-align:left"><div id="list">${CONFIG.names.map((n, i) => row(i)).join("")}</div></div>
   <div class="card"><h2>Everyone</h2><p class="tip">These change the numbers and progress of ALL people, on all phones.</p>
@@ -313,6 +316,7 @@ function showAdmin(note = "", bad = false){
   const explain = e => { const m = String((e && e.message) || ""); if (OFFLINE) return "This needs the online version, not the offline file."; if (/403/.test(m)) return "Wrong admin PIN. The ADMIN_PIN on the server must be the same as adminPin in the page.";
     if (/database/i.test(m)) return "The database is not connected on the server yet (connect Upstash Redis in Vercel)."; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Cannot reach the server. Open the online link, not a saved file."; return "Could not save (" + m + ")."; };
   $("#bk").onclick = showAccounts;
+  $("#live").onclick = () => showLive(true, () => showAdmin());
   $("#fq").oninput = e => { const q = e.target.value.toLowerCase(); app.querySelectorAll(".arow").forEach(r => r.style.display = r.dataset.n.includes(q) ? "" : "none"); };
   app.querySelectorAll(".tg").forEach(b => b.onclick = async () => { const n = CONFIG.names[+b.dataset.i], was = notAtt(n);
     if (OFFLINE) return say(explain(), true);
@@ -481,11 +485,11 @@ const snapOf = (id, d) => ({ id, exists: d != null, data: () => d == null ? unde
 DB = {
   doc: p => { const [c, i] = p.split("/"), u = "api/doc/" + c + "/" + i, put = (data, merge) => jf(u, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data, merge }) });
     return { get: async () => snapOf(i, (await jf(u)).data), set: d => put(d, false), update: d => put(d, true) }; },
-  collection: c => ({ onSnapshot: f => { let last = ""; const tick = async () => { try { const r = await jf("api/col/" + c), j = JSON.stringify(r);
-      if (j !== last) { last = j; f({ docs: r.docs.map(x => snapOf(x.id, x.data)) }); } } catch (e) {} }; tick(); const id = setInterval(tick, 800); return () => clearInterval(id); } })
+  collection: c => ({ onSnapshot: (f, _e, ms) => { let last = ""; const tick = async () => { try { const r = await jf("api/col/" + c), j = JSON.stringify(r);
+      if (j !== last) { last = j; f({ docs: r.docs.map(x => snapOf(x.id, x.data)) }); } } catch (e) {} }; tick(); const id = setInterval(tick, ms || 800); return () => clearInterval(id); } })
 };
 const needNet = el => { el.innerHTML = `<div class="card"><h2>🌐 Online game</h2><p>This game needs internet. Check your internet and open your personal game link.</p></div>`; };
-const listen = (q, f) => { const u = q.onSnapshot(f, () => {}); T.list.push(["u", u]); };
+const listen = (q, f, ms) => { const u = q.onSnapshot(f, () => {}, ms); T.list.push(["u", u]); };
 
 /* ============ GAME 5: TIC TAC TOE (a set of 3 games) ============ */
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -605,6 +609,157 @@ function gRps(el, win){
   render();
 }
 
+
+/* ============ LIVE PARTY (host-run group games) ============ */
+const MLT_Q = ["be late to their own party","win the lottery and tell no one","fall asleep in a meeting","survive a zombie apocalypse","become the CEO","get lost even with Google Maps","eat the last slice of cake","laugh at their own joke","reply “noted” to everything","forget their own password","still be chatting at midnight","cry at a movie"];
+const LROLE = { W:"🐺 Werewolf", S:"🔮 Seer", D:"💊 Doctor", V:"🧑 Villager" };
+/* LIVE-PURE-START */
+const wfAlive = (L, i) => (L.pl || []).includes(i) && !(L.dead || []).includes(i);
+function wfAssign(pl){ const n = pl.length, w = Math.max(1, Math.round(n / 4)), r = {}; shuffle(pl).forEach((id, k) => r[id] = k < w ? "W" : k === w && n >= 6 ? "S" : k === w + 1 && n >= 7 ? "D" : "V"); return r; }
+function wfWinner(L){ const a = (L.pl || []).filter(i => wfAlive(L, i)), w = a.filter(i => L.roles[i] === "W").length; return w === 0 ? "village" : w >= a.length - w ? "wolves" : ""; }
+const wfTop = v => { const c = {}; v.forEach(t => c[t] = (c[t] || 0) + 1); const mx = Math.max(0, ...Object.values(c)), tops = Object.keys(c).filter(k => c[k] === mx).map(Number); return tops.length ? tops[Math.floor(Math.random() * tops.length)] : -1; };
+const wfActs = (taps, L, key) => Object.entries(taps).filter(([id, a]) => id.startsWith("a" + L.gid + "_") && a.ph === key).map(([id, a]) => [+id.split("_")[1], a.t]);
+const wfEnd = (n, w) => { n.ph = "over"; n.win = w; n.msg += w === "village" ? " 🏆 The Village wins!" : " 🐺 The Werewolves win!"; };
+function wfNight(L, taps){
+  const acts = wfActs(taps, L, "n" + L.r).filter(([i]) => wfAlive(L, i)), victim = wfTop(acts.filter(([i]) => L.roles[i] === "W").map(([, t]) => t)), saved = acts.filter(([i]) => L.roles[i] === "D").map(([, t]) => t);
+  const dead = (L.dead || []).slice(); let msg;
+  if (victim >= 0 && !saved.includes(victim)) { dead.push(victim); msg = "🌅 Morning! " + CONFIG.names[victim] + " was found dead in the night…"; }
+  else msg = victim >= 0 ? "🌅 Morning! Someone was attacked but the Doctor saved them. Nobody died!" : "🌅 Morning! The night was quiet. Nobody died.";
+  const n = { ...L, dead, ph:"day", msg }, w = wfWinner(n); if (w) wfEnd(n, w); return n;
+}
+function wfDay(L, taps){
+  const acts = wfActs(taps, L, "d" + L.r).filter(([i]) => wfAlive(L, i)), out = wfTop(acts.map(([, t]) => t)), dead = (L.dead || []).slice(); let msg;
+  if (out >= 0) { dead.push(out); msg = "🗳️ " + CONFIG.names[out] + " was voted out! They were a " + LROLE[L.roles[out]] + "."; } else msg = "🗳️ Nobody voted, so nobody was eliminated.";
+  const n = { ...L, dead, msg }, w = wfWinner(n);
+  if (w) wfEnd(n, w); else { n.ph = "night"; n.r = L.r + 1; n.msg += " 🌙 Night falls…"; } return n;
+}
+const gClone = g => JSON.parse(JSON.stringify(g));
+function gNext(g){ g.block = -1; if (g.turnPos < g.order.length) { g.cur = g.order[g.turnPos]; g.turnPos++; } else { g.fin = true; g.cur = g.order[0]; } }
+const gOpen = (g, i, text) => { const n = gClone(g); n.gifts[i] = { o:true, n:text || "Mystery gift", h:g.cur, s:0 }; gNext(n); return n; };
+const gSteal = (g, i) => { const n = gClone(g), v = n.gifts[i].h; n.gifts[i].h = g.cur; n.gifts[i].s++; n.block = i; n.cur = v; return n; };
+const gSwap = (g, i) => { const n = gClone(g), j = n.gifts.findIndex(x => x.h === g.cur); if (j >= 0 && j !== i) { n.gifts[j].h = n.gifts[i].h; n.gifts[i].h = g.cur; } n.done = true; return n; };
+const gKeep = g => { const n = gClone(g); n.done = true; return n; };
+const gSkip = g => { const n = gClone(g); gNext(n); return n; };
+function gOrder(src, L){
+  const att = CONFIG.names.map((n, i) => i).filter(i => !notAtt(CONFIG.names[i]));
+  if (src === "wolf") { const d = L.dead || [], pl = L.pl || []; return [...d.filter(i => att.includes(i)), ...shuffle(att.filter(i => !pl.includes(i))), ...shuffle(att.filter(i => pl.includes(i) && !d.includes(i)))]; }
+  return att.slice().sort((a, b) => secrets(CONFIG.names[a]).answer - secrets(CONFIG.names[b]).answer);
+}
+/* LIVE-PURE-END */
+let LV = { cfg:{}, taps:{}, wins:{} }, LVSIG = "", LADM = false, GP = -1;
+const putLive = async d => { await jf("api/doc/cfg/live?pin=" + encodeURIComponent(CONFIG.adminPin), { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data:d, merge:false }) }); LV.cfg.live = d; drawLive(true); };
+const putGift = g => { LV.wins.gift = g; DB.doc("wins/gift").set(g); drawLive(true); };
+function showLive(adm, back){
+  T.stop(); LADM = !!adm; GP = -1; LVSIG = "";
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🎉 Live Party</span></div><div id="lv"></div></div>`;
+  $("#bk").onclick = back;
+  if (OFFLINE) return needNet($("#lv"));
+  ["cfg", "taps", "wins"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); drawLive(); }, 2000));
+}
+function drawLive(force){
+  const el = $("#lv"); if (!el) return;
+  const sig = JSON.stringify([LV.cfg.live, LV.taps, LV.wins.gift, LADM]); if (!force && sig === LVSIG) return;
+  if (!force && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  LVSIG = sig;
+  const L = LV.cfg.live || { mode:"none" }, ME = me ? CONFIG.names.indexOf(me) : -1, B = [];
+  let h = L.mode === "mlt" ? lvMlt(L, ME, B) : L.mode === "wolf" ? lvWolf(L, ME, B) : L.mode === "gift" ? lvGift(L, ME, B) : `<div class="card"><h2>⏳ Waiting for the host…</h2><p>The next game will start here soon. Keep this screen open!</p></div>`;
+  if (LADM) h += lvAdmin(L, B);
+  el.innerHTML = h; B.forEach(f => f());
+}
+function lvMlt(L, ME, B){
+  const q = MLT_Q[L.q % MLT_Q.length], mine = LV.taps["m" + L.gid + "_" + ME];
+  let h = `<div class="card"><p class="tip">Question ${L.q + 1}</p><h2>Most likely to ${esc(q)}?</h2>`;
+  if (L.show) {
+    const c = {}; Object.entries(LV.taps).forEach(([id, a]) => { if (id.startsWith("m" + L.gid + "_") && a.q === L.q) c[a.to] = (c[a.to] || 0) + 1; });
+    const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top.length ? top[0][1] : 1;
+    h += (top.length ? top.map(([i, n], k) => `<p style="margin:10px 0"><b>${["🥇","🥈","🥉","4.","5."][k]} ${esc(CONFIG.names[i])}</b> · ${n} vote${n > 1 ? "s" : ""}<span style="display:block;height:12px;border:2px solid var(--ink);border-radius:8px;background:#fff"><span style="display:block;height:100%;width:${n / mx * 100}%;background:var(--pink)"></span></span></p>`).join("") : "<p>No votes yet.</p>") + `</div>`;
+  } else {
+    h += `<p class="tip">Tap a name to vote. You can change your vote until the host shows the results.</p><div class="accs">${CONFIG.names.map((n, i) => `<button class="acc mv" data-i="${i}" style="${mine && mine.q === L.q && mine.to === i ? "background:var(--mint)" : ""}">${esc(n)}</button>`).join("")}</div></div>`;
+    B.push(() => app.querySelectorAll(".mv").forEach(b => b.onclick = () => { if (ME < 0) return; const d = { q:L.q, to:+b.dataset.i }; LV.taps["m" + L.gid + "_" + ME] = d; DB.doc("taps/m" + L.gid + "_" + ME).set(d); drawLive(true); }));
+  }
+  return h;
+}
+function lvWolf(L, ME, B){
+  const pl = L.pl || [], dead = L.dead || [], have = !!L.roles, role = i => (L.roles || {})[i], alive = i => wfAlive(L, i), nm = i => esc(CONFIG.names[i]);
+  let h = `<div class="card"><h2>🐺 Werewolf</h2><p class="tip">${L.ph === "lobby" ? "Waiting for the host to hand out roles…" : L.ph === "ready" ? "Roles are ready!" : "Round " + L.r + " · " + (L.ph === "night" ? "🌙 Night" : L.ph === "day" ? "☀️ Day" : "🏁 Game over")} · ${pl.filter(alive).length} alive</p>${L.msg ? `<p style="font-weight:800">${esc(L.msg)}</p>` : ""}</div>`;
+  if (!pl.includes(ME)) return h + (pl.length ? `<div class="card"><p>👀 You are watching this game.</p></div>` : "");
+  const r = role(ME), up = alive(ME), key = (L.ph === "night" ? "n" : "d") + L.r, act = LV.taps["a" + L.gid + "_" + ME], mine = act && act.ph === key ? act.t : -1;
+  if (have) h += `<div class="card clue"><h2>${up ? "Your secret role" : "👻 You are a ghost"}</h2><div class="big" style="font-size:2rem">${LROLE[r]}</div>${r === "W" ? `<p>Fellow wolves: ${pl.filter(i => role(i) === "W" && i !== ME).map(nm).join(", ") || "none"}</p>` : ""}</div>`;
+  const pick = (ids, label) => `<div class="card"><h2>${label}</h2><div class="accs">${ids.map(i => `<button class="acc ac" data-i="${i}" style="${mine === i ? "background:var(--mint)" : ""}">${nm(i)}</button>`).join("")}</div></div>`;
+  let acting = false;
+  if (up && L.ph === "night") {
+    if (r === "W") { h += pick(pl.filter(i => alive(i) && role(i) !== "W"), "🐺 Choose tonight's victim"); acting = true; }
+    else if (r === "S") { h += pick(pl.filter(i => alive(i) && i !== ME), "🔮 Who do you want to investigate?"); acting = true; if (mine >= 0) h += `<div class="card"><b>${nm(mine)}</b> is ${role(mine) === "W" ? "a 🐺 WEREWOLF!" : "NOT a werewolf."}</div>`; }
+    else if (r === "D") { h += pick(pl.filter(alive), "💊 Who do you want to protect?"); acting = true; }
+    else h += `<div class="card"><h2>😴 Night time</h2><p>Close your eyes… the wolves are choosing.</p></div>`;
+  } else if (up && L.ph === "day") { h += pick(pl.filter(i => alive(i) && i !== ME), "🗳️ Vote someone out"); acting = true; }
+  if (acting) B.push(() => app.querySelectorAll(".ac").forEach(b => b.onclick = () => { const d = { ph:key, t:+b.dataset.i }; LV.taps["a" + L.gid + "_" + ME] = d; DB.doc("taps/a" + L.gid + "_" + ME).set(d); drawLive(true); }));
+  if (have && (!up || L.ph === "over")) h += `<div class="card"><h2>${L.ph === "over" ? "🎭 All roles" : "👻 Everyone's roles"}</h2>${pl.map(i => `<p style="margin:4px 0">${alive(i) ? "🙂" : "💀"} ${nm(i)} · ${LROLE[role(i)]}</p>`).join("")}${dead.length ? `<p class="tip" style="margin-top:10px">Out so far, in order: ${dead.map(nm).join(" → ")}</p>` : ""}</div>`;
+  return h;
+}
+function lvGift(L, ME, B){
+  const g = LV.wins.gift;
+  if (!g) return `<div class="card"><h2>🎁 Gift exchange</h2><p>The host is getting ready…</p></div>`;
+  const cur = g.cur, myTurn = !g.done && (ME === cur || LADM), nm = i => i >= 0 ? esc(CONFIG.names[i]) : "—";
+  let h = `<div class="card ${myTurn ? "clue" : ""}"><h2>🎁 Gift exchange</h2>` + (g.done ? `<p><b>All done! Enjoy your gifts 🎉</b></p>` : `<p>Turn ${Math.min(g.turnPos, g.order.length)} of ${g.order.length}${g.fin ? " · final swap" : ""}</p><p><b>${ME === cur ? "👉 It's YOUR turn!" : nm(cur) + "'s turn"}</b>${LADM && ME !== cur ? " (host: you can act for them)" : ""}</p>${g.block >= 0 && !g.fin ? `<p>Someone stole a gift, so this player acts now.</p>` : ""}`) + `</div>`;
+  if (myTurn && GP >= 0 && !g.gifts[GP].o) h += `<div class="card"><h2>Opening gift #${GP + 1}</h2><input id="gd" type="text" placeholder="What is inside? (type it)" maxlength="40"><button class="btn full" id="gok">Open it! 🎉</button><button class="back" id="gno" style="margin-top:10px">Cancel</button></div>`;
+  if (myTurn && g.fin) h += `<div class="card"><p>Final swap: swap with anyone (locks don't matter), or keep your gift.</p><button class="btn alt full" id="gkeep">Keep my gift</button></div>`;
+  h += `<div class="accs">` + g.gifts.map((x, i) => {
+    if (!x.o) return `<button class="acc gf" data-a="open" data-i="${i}" ${myTurn && !g.fin ? "" : "disabled"} style="justify-content:center;font-size:1.3rem">🎁 #${i + 1}</button>`;
+    const locked = x.s >= 3, can = myTurn && !g.fin && !locked && x.h !== cur && i !== g.block;
+    return `<div class="card" style="margin:0;${x.h === ME ? "background:#d6fff2" : ""}"><b>${esc(x.n)}</b><br><small>Held by ${nm(x.h)}</small><br><small>${locked ? "🔒 locked" : "stolen " + x.s + "/3"}</small>${can ? `<br><button class="btn alt gf" data-a="steal" data-i="${i}" style="margin-top:8px;padding:8px 14px">Steal</button>` : ""}${myTurn && g.fin && x.h !== cur ? `<br><button class="btn alt gf" data-a="swap" data-i="${i}" style="margin-top:8px;padding:8px 14px">Swap</button>` : ""}</div>`;
+  }).join("") + `</div>`;
+  B.push(() => {
+    app.querySelectorAll(".gf").forEach(b => b.onclick = () => { const i = +b.dataset.i, a = b.dataset.a;
+      if (a === "open") { GP = i; drawLive(true); } else if (a === "steal") putGift(gSteal(g, i)); else if (a === "swap") putGift(gSwap(g, i)); });
+    const ok = $("#gok"); if (ok) ok.onclick = () => { const t = $("#gd").value.trim(), i = GP; GP = -1; putGift(gOpen(g, i, t)); };
+    const no = $("#gno"); if (no) no.onclick = () => { GP = -1; drawLive(true); };
+    const kp = $("#gkeep"); if (kp) kp.onclick = () => putGift(gKeep(g));
+  });
+  return h;
+}
+function lvAdmin(L, B){
+  const pl = L.pl || [], gid = () => Date.now().toString(36), att = CONFIG.names.map((n, i) => i).filter(i => !notAtt(CONFIG.names[i]));
+  const bt = (id, t, alt) => `<button class="btn ${alt ? "alt " : ""}full" id="${id}" style="margin-top:10px">${t}</button>`;
+  let h = `<div class="card" style="background:#ffe9a8"><h2>🛠 Host controls</h2><div id="ln" class="msg"></div><div class="accs">${[["mlt","😂 Most Likely To"],["wolf","🐺 Werewolf"],["gift","🎁 Gift exchange"]].map(([m, t]) => `<button class="btn ${L.mode === m ? "" : "alt"} lm" data-m="${m}">${t}</button>`).join("")}</div>${bt("lstop", "⏹ Stop / clear the screen", 1)}`;
+  const say = (t, bad) => { const e = $("#ln"); if (e) { e.className = "msg " + (bad ? "no" : "ok"); e.textContent = t; } };
+  const go = async fn => { try { await fn(); } catch (e) { say("Could not save: " + (e.message || e), true); } };
+  const on = (id, fn) => B.push(() => { const e = $("#" + id); if (e) e.onclick = () => go(fn); });
+  B.push(() => app.querySelectorAll(".lm").forEach(b => b.onclick = () => go(() => { const m = b.dataset.m; if (L.mode === m && !confirm("Restart this game?")) return;
+    if (m === "mlt") return putLive({ mode:"mlt", gid:gid(), q:0, show:false });
+    if (m === "wolf") return putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:[], dead:[], msg:"" });
+    return putLive({ mode:"gift", gid:gid() }); })));
+  on("lstop", () => putLive({ mode:"none" }));
+  if (L.mode === "mlt") {
+    h += bt("ms", "👁 Show results") + bt("mn", "Next question ▶", 1) + bt("mp", "◀ Previous question", 1);
+    on("ms", () => putLive({ ...L, show:true })); on("mn", () => putLive({ ...L, q:L.q + 1, show:false })); on("mp", () => putLive({ ...L, q:Math.max(0, L.q - 1), show:false }));
+  }
+  if (L.mode === "wolf") {
+    if (L.ph === "lobby") {
+      h += `<p class="tip" style="color:var(--ink);margin-top:10px">Players: <b>${pl.length}</b>${pl.length ? " (" + Math.max(1, Math.round(pl.length / 4)) + " wolves, 1 seer, 1 doctor)" : ""}</p>` + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1) + bt("wb", "Only attending (" + att.length + ")", 1) + (pl.length >= 5 ? bt("wr", "🎲 Assign secret roles") : "");
+      on("wa", () => putLive({ ...L, pl:CONFIG.names.map((n, i) => i) })); on("wb", () => putLive({ ...L, pl:att }));
+      on("wr", () => putLive({ ...L, roles:wfAssign(pl), ph:"ready", msg:"🎭 Roles are handed out! Check your secret role." }));
+    } else if (L.ph === "ready") { h += bt("ws", "🌙 Start night 1"); on("ws", () => putLive({ ...L, ph:"night", r:1, msg:"🌙 Night 1 falls. Close your eyes…" })); }
+    else if (L.ph === "night") {
+      const need = pl.filter(i => wfAlive(L, i) && "WSD".includes(L.roles[i])), got = wfActs(LV.taps, L, "n" + L.r).filter(([i]) => need.includes(i)).length;
+      h += `<p class="tip" style="color:var(--ink);margin-top:10px">Night actions in: <b>${got}/${need.length}</b></p>` + bt("wn", "🌅 Resolve the night"); on("wn", () => putLive(wfNight(L, LV.taps)));
+    } else if (L.ph === "day") {
+      const al = pl.filter(i => wfAlive(L, i)), got = wfActs(LV.taps, L, "d" + L.r).filter(([i]) => al.includes(i)).length;
+      h += `<p class="tip" style="color:var(--ink);margin-top:10px">Votes in: <b>${got}/${al.length}</b></p>` + bt("wd", "🗳️ Count the votes"); on("wd", () => putLive(wfDay(L, LV.taps)));
+    } else if (L.ph === "over") { h += bt("wg", "🎁 Use this as the gift order") + bt("wnew", "New Werewolf game", 1); on("wg", () => startGift("wolf", L)); on("wnew", () => putLive({ mode:"wolf", gid:gid(), ph:"lobby", r:0, pl:[], dead:[], msg:"" })); }
+    if (L.roles) h += `<details style="margin-top:10px"><summary><b>Admin master sheet</b></summary><table><tr><th>Player</th><th>Role</th><th>Status</th></tr>${pl.map(i => `<tr><td style="text-align:left">${esc(CONFIG.names[i])}</td><td>${LROLE[L.roles[i]]}</td><td>${wfAlive(L, i) ? "Alive" : "💀 Out #" + ((L.dead || []).indexOf(i) + 1)}</td></tr>`).join("")}</table></details>`;
+  }
+  if (L.mode === "gift") {
+    h += bt("gs", LV.wins.gift ? "↺ Restart (order by present number)" : "▶ Start (order by present number)");
+    on("gs", () => startGift("num", L));
+    if (LV.wins.gift && !LV.wins.gift.done) { h += bt("gk", "⏭ Skip this turn (if someone is stuck)", 1); on("gk", () => putGift(gSkip(LV.wins.gift))); }
+  }
+  return h + `</div>`;
+}
+async function startGift(src, L){
+  const order = gOrder(src, L), g = { gid:Date.now().toString(36), order, turnPos:1, cur:order[0], gifts:order.map(() => ({ o:false, n:"", h:-1, s:0 })), block:-1, fin:false, done:false };
+  await DB.doc("wins/gift").set(g); LV.wins.gift = g; await putLive({ mode:"gift", gid:g.gid });
+}
 
 if (location.protocol.startsWith("http") && /\.html$/.test(location.pathname)) history.replaceState(null, "", "/" + location.search);   // clean link, no .html
 history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
