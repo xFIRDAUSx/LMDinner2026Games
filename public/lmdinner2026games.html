@@ -219,7 +219,7 @@ function showHub(){
   $("#gift").onclick = showGift;
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
-  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
+  $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(isMod(), showHub);
   if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
     $("#bwb").insertAdjacentHTML("afterend", `<button class="gcard" id="bwh"><span class="ic" style="background:var(--sun)">🛠</span><span><b>Moderate Werewolf with 17 bots</b><span class="s">Like the real night: you run it, 17 bots play</span></span><span class="st">▶️</span></button>`); $("#bwh").onclick = startHostWolf; }
 }
@@ -279,7 +279,7 @@ function showGift(){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
   <div class="card"><h2>🔒 Your gift number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Wolf Games)</p><p>🔐 Solve the Math Lock</p></div>
   <button class="btn full" id="g1">🐺 Go to Wolf Games</button><button class="btn alt full" id="g2" style="margin-top:10px">🔐 Go to the Math Lock</button></div>`;
-  $("#bk").onclick = showHub; $("#g1").onclick = () => showLive(false, showHub); $("#g2").onclick = showFinal;
+  $("#bk").onclick = showHub; $("#g1").onclick = () => showLive(isMod(), showHub); $("#g2").onclick = showFinal;
 }
 
 function showPresent(fresh, back){
@@ -289,7 +289,7 @@ function showPresent(fresh, back){
   <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
   <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
   <button class="btn full" id="lvb">🐺 Join the Wolf Games</button></div>`;
-  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => showLive(false, () => showPresent(false));
+  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => showLive(isMod(), () => showPresent(false));
   if (fresh) confetti(60);
 }
 
@@ -681,6 +681,7 @@ function wfTimeUp(L, R){ const n = { ...L, msg:"⏱ Time's up!" }; wfEnd(n, (L.p
 // day discussion: voting opens when the discussion clock runs out (or the host ends it early)
 const wfTalk = L => L.ph === "day" && L.dend ? Math.max(0, Math.ceil((L.dend - Date.now()) / 1000)) : 0;
 const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const isMod = () => !!me && me === CONFIG.moderator;   // the moderator hosts Wolf Games from their own name, no Admin needed
 const wfMod = L => L.mod ?? CONFIG.names.indexOf(CONFIG.moderator);
 const ROLEHOW = {
   W:"Each night, pick one person to eliminate on your phone (agree with your fellow wolves). By day, act innocent and vote like a villager. Wolves win when they are as many as everyone else.",
@@ -709,8 +710,17 @@ function wfScript(L, R, acts){
   else if (L.ph === "over") h = q(esc(L.msg)) + q("Thanks for playing! Everyone's roles are now on your phone, and your gift number is unlocked.");
   return h ? `<div class="card" style="background:#fff;margin-top:12px"><h2>🎙 Moderator: read aloud</h2>${h}</div>` : "";
 }
-const wfJoined = L => (L.pl || []).filter(i => LV.taps["j" + L.gid + "_" + i]);
-let WJOIN = "";
+// Lobby presence: each phone with Wolf Games open checks in every ~12 s (a small "taps" entry with a time).
+// A player is "In" only if their check-in changed in the last 30 s, timed by THIS phone's clock, so clocks
+// that are off between phones don't matter. Old entries from closed tabs drop out on their own.
+const SEEN = {};
+const wfHere = k => { const v = LV.taps[k]; if (!v || !v.t || Math.abs(Date.now() - v.t) > 600000) return false;
+  const s = SEEN[k]; if (!s || s[0] !== v.t) SEEN[k] = [v.t, Date.now()]; return Date.now() - SEEN[k][1] < 30000; };
+const wfJoined = L => (L.pl || []).filter(i => wfHere("j" + L.gid + "_" + i));
+let WBEAT = 0;
+function wfBeat(){ const L = LV.cfg.live || {}, ME = me ? CONFIG.names.indexOf(me) : -1;
+  if (L.mode !== "wolf" || L.ph !== "lobby" || ME < 0 || ME === wfMod(L) || !(L.pl || []).includes(ME) || document.hidden || Date.now() - WBEAT < 12000) return;
+  WBEAT = Date.now(); const k = "j" + L.gid + "_" + ME, d = { t:Date.now() }; LV.taps[k] = d; DB.doc("taps/" + k).set(d).catch(() => { WBEAT = 0; }); }
 // lobby list: one row per invited guest, ✅ in the lobby, ❌ not yet
 const wfLobbyList = L => { const jn = wfJoined(L), wait = (L.pl || []).filter(i => !jn.includes(i));
   return `<div style="border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;margin-top:8px">${[...jn, ...wait].map((i, k) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;${k ? "border-top:2px dashed #ddd;" : ""}${jn.includes(i) ? "" : "opacity:.6"}"><span style="font-size:1.2rem">${jn.includes(i) ? "✅" : "❌"}</span><span style="font-weight:700">${esc(CONFIG.names[i])}</span><span style="margin-left:auto;font-size:.8rem;font-weight:700;color:${jn.includes(i) ? "#087a5a" : "#c4134f"}">${jn.includes(i) ? "In" : "Not yet"}</span></div>`).join("")}</div>`; };
@@ -741,7 +751,7 @@ function showLive(adm, back){
   if (OFFLINE) return needNet($("#lv"));
   ["cfg", "taps"].forEach(c => listen(DB.collection(c), snap => { LV[c] = {}; snap.docs.forEach(d => LV[c][d.id] = d.data()); if (c === "cfg") WDONE = LV.cfg.wfdone || WDONE; drawLive(); }, LADM ? 2000 : 3000));
   if (LADM) { const ch = changed(); let first = true; const tick = async () => { try { if (await ch(["wolf", "cfg"], first)) { first = false; LV.wolf = await jf("api/wolf/all" + pinQ()); drawLive(); } } catch (e) { ch.reset(); } }; tick(); T.every(tick, 2000); }
-  let was = -1, wasD = -1; T.every(() => { const L = LV.cfg.live || {}, s = wfLeft(L), c = $("#wclk"); if (c) c.textContent = clockTxt(L); if (s === 0 && was > 0 && LADM) drawLive(true); was = s;
+  let was = -1, wasD = -1, tk = 0; T.every(() => { wfBeat(); if (++tk % 5 === 0 && (LV.cfg.live || {}).ph === "lobby") drawLive(true); const L = LV.cfg.live || {}, s = wfLeft(L), c = $("#wclk"); if (c) c.textContent = clockTxt(L); if (s === 0 && was > 0 && LADM) drawLive(true); was = s;
     const d = wfTalk(L); app.querySelectorAll(".wdis").forEach(e => e.textContent = mmss(d)); if (d === 0 && wasD > 0) drawLive(true); wasD = d; }, 1000);
 }
 function drawLive(force){
@@ -776,7 +786,7 @@ function lvWolf(L, ME, B){
   if (!pl.includes(ME)) return h + (pl.length ? `<div class="card"><p>👀 You are watching this game.</p></div>` : "");
   if (L.ph === "lobby") {
     const k = "j" + L.gid + "_" + ME, jn = wfJoined(L);
-    if (!LV.taps[k] && WJOIN !== k) { WJOIN = k; LV.taps[k] = { j:1 }; DB.doc("taps/" + k).set({ j:1 }).catch(() => { WJOIN = ""; delete LV.taps[k]; }); }
+    if (!wfHere(k)) { WBEAT = 0; wfBeat(); }
     return h + `<div class="card"><h2>✅ You are in the lobby</h2><p>The game starts when the host is ready. Keep this screen open!</p><p class="tip">👥 ${jn.length} of ${pl.length} in</p>${wfLobbyList(L)}</div>`;
   }
   if (L.ph === "over") {
@@ -914,7 +924,7 @@ function botTick(){
   if (L.auto) pxAutoHost(L);
   if (L.mode === "mlt" && !L.show) for (let i = 0; i < N; i++) { const k = "m" + L.gid + "_" + i, v = C.taps[k];
     if (i === ME || (v && v.q === L.q) || !pxChance(.3)) continue; C.taps[k] = { q:L.q, to: pxChance(.6) ? (L.q * 5 + pxPick([1, 2, 3, 3, 0])) % N : Math.floor(Math.random() * N) }; }
-  if (L.mode === "wolf" && L.ph === "lobby") (L.pl || []).forEach(i => { const k = "j" + L.gid + "_" + i; if (i !== ME && !C.taps[k] && pxChance(.15)) C.taps[k] = { j:1 }; });
+  if (L.mode === "wolf" && L.ph === "lobby") (L.pl || []).forEach(i => { const k = "j" + L.gid + "_" + i; if (i !== ME && (C.taps[k] || pxChance(.15))) C.taps[k] = { t:Date.now() }; });
   if (L.mode === "wolf" && PX.wolf && PX.wolf.gid === L.gid) { const R = PX.wolf.roles, al = (L.pl || []).filter(i => wfAlive(L, i));
     if (L.ph === "night") { const acts = PX.wacts["n" + L.r] || {};
       al.forEach(i => { if (i === ME || !"WSD".includes(R[i]) || acts[i] != null || !pxChance(.35)) return;
