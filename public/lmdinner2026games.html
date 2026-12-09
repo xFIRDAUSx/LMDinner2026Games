@@ -217,6 +217,7 @@ function showHub(){
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
   $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🎉</span><span><b>Live Party</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => showLive(false, showHub);
+  if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf; }
 }
 
 async function startGame(i){
@@ -700,7 +701,8 @@ function drawLive(force){
   LVSIG = sig;
   const L = LV.cfg.live || { mode:"none" }, ME = me ? CONFIG.names.indexOf(me) : -1, B = [];
   let h = L.mode === "mlt" ? lvMlt(L, ME, B) : L.mode === "wolf" ? lvWolf(L, ME, B) : `<div class="card"><h2>⏳ Waiting for the host…</h2><p>The next game will start here soon. Keep this screen open!</p></div>`;
-  if (LADM) h += lvAdmin(L, B);
+  if (L.auto && L.ph === "over") { h += `<button class="btn full" id="wagain">🐺 Play again with 4 bots</button>`; B.push(() => { $("#wagain").onclick = startBotWolf; }); }
+  if (LADM && !L.auto) h += lvAdmin(L, B);
   el.innerHTML = h; B.forEach(f => f());
 }
 function lvMlt(L, ME, B){
@@ -844,6 +846,7 @@ function botTick(){
     if (m["mv" + bt] == null && pxChance(.5)) m["mv" + bt] = pxPick(["R", "P", "S"]);
     if (m.from === bt && m["mv" + bt] && m["mv" + bt] === m["mv" + ME]) { m.tieAt = m.tieAt || Date.now(); if (Date.now() - m.tieAt > 2000) { m["mv" + bt] = m["mv" + ME] = null; m.ties = (m.ties || 0) + 1; delete m.tieAt; } } });
   const L = C.cfg.live; if (!L) return;
+  if (L.auto) pxAutoHost(L);
   if (L.mode === "mlt" && !L.show) for (let i = 0; i < N; i++) { const k = "m" + L.gid + "_" + i, v = C.taps[k];
     if (i === ME || (v && v.q === L.q) || !pxChance(.3)) continue; C.taps[k] = { q:L.q, to: pxChance(.6) ? (L.q * 5 + pxPick([1, 2, 3, 3, 0])) % N : Math.floor(Math.random() * N) }; }
   if (L.mode === "wolf" && PX.wolf && PX.wolf.gid === L.gid) { const R = PX.wolf.roles, al = (L.pl || []).filter(i => wfAlive(L, i));
@@ -856,6 +859,23 @@ function botTick(){
         const opts = al.filter(t => t !== i && !(R[i] === "W" && R[t] === "W")), fav = votes.filter(t => opts.includes(t));
         if (opts.length) C.taps[k] = { ph:"d" + L.r, t: fav.length && pxChance(.5) ? pxPick(fav) : pxPick(opts) }; }); } }
 }
+// quick Werewolf: you + 4 bots, 1 werewolf, roles dealt at random; the game hosts itself
+function startBotWolf(){
+  const ME = Math.max(0, CONFIG.names.indexOf(me)), others = shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, 4), pl = [ME, ...others].sort((a, b) => a - b), gid = "b" + Date.now().toString(36);
+  pxWolf("deal", { gid, pl, w:1 }); PX.wait = 0;
+  PX.col.cfg.live = { mode:"wolf", gid, ph:"night", r:1, pl, dead:[], msg:"🎭 5 players, and 1 of them is a werewolf… 🌙 Night 1 falls. Close your eyes…", min:10, nw:1, end:Date.now() + 10 * 60000, auto:true };
+  MYROLE = null; WLOAD = ""; showLive(false, showHub);
+}
+function pxAutoHost(L){
+  if (!PX.wolf || PX.wolf.gid !== L.gid || (L.ph !== "night" && L.ph !== "day")) return;
+  const R = PX.wolf.roles, al = (L.pl || []).filter(i => wfAlive(L, i)), C = PX.col;
+  let n = null;
+  if (wfLeft(L) === 0) n = wfTimeUp(L, R);
+  else if (L.ph === "night") { const acts = PX.wacts["n" + L.r] || {}; if (al.filter(i => "WSD".includes(R[i])).every(i => acts[i] != null) && ++PX.wait > 2) n = wfNight(L, R, acts); }
+  else { const got = al.filter(i => { const v = C.taps["a" + L.gid + "_" + i]; return v && v.ph === "d" + L.r; }); if (got.length === al.length && ++PX.wait > 2) n = wfDay(L, R, C.taps); }
+  if (!n) return; PX.wait = 0; C.cfg.live = n;
+  if (n.ph === "over") C.cfg.wfdone = { ep:(CFG && CFG.ep) || 0, ids:[...new Set([...((C.cfg.wfdone && C.cfg.wfdone.ids) || []), ...n.pl])] };
+}
 function startPractice(){
   PRACTICE = true; CONFIG.names = PX_NAMES.slice(); CONFIG.notAttending = []; CONFIG.presents = {}; CFG = null; WDONE = null;
   LV = { cfg:{}, taps:{}, wolf:null }; MYROLE = null; WLOAD = "";
@@ -867,14 +887,14 @@ function startPractice(){
   document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--sun);border-top:3px solid var(--ink);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">🤖 Practice mode · nothing counts<button class="back" id="pxx" style="min-height:38px;padding:6px 14px">Exit</button></div>`);
   $("#pxx").onclick = () => location.replace(location.pathname);
   setInterval(botTick, 900);
-  pick(0);
+  return pick(0);
 }
 
 if (location.protocol.startsWith("http") && /\.html$/.test(location.pathname)) history.replaceState(null, "", "/" + location.search);   // clean link, no .html
 history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
 addEventListener("popstate", () => { const b = $("#bk"); if (b) { b.click(); history.pushState({ s:1 }, ""); } });   // phone back button = on-screen back button
 (async () => {
-  if (new URLSearchParams(location.search).has("practice")) return startPractice();
+  if (new URLSearchParams(location.search).has("practice")) { await startPractice(); if (new URLSearchParams(location.search).has("wolf")) startBotWolf(); return; }
   await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2500))]); showAccounts();
   const i = parseInt(new URLSearchParams(location.search).get("p"), 10) - 1; if (i >= 0 && i < CONFIG.names.length) pick(i);
 })();
