@@ -710,6 +710,9 @@ function wfScript(L, R, acts){
 }
 const wfJoined = L => (L.pl || []).filter(i => LV.taps["j" + L.gid + "_" + i]);
 let WJOIN = "";
+// lobby list: one row per invited guest, ✅ in the lobby, ❌ not yet
+const wfLobbyList = L => { const jn = wfJoined(L), wait = (L.pl || []).filter(i => !jn.includes(i));
+  return `<div style="border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;margin-top:8px">${[...jn, ...wait].map((i, k) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;${k ? "border-top:2px dashed #ddd;" : ""}${jn.includes(i) ? "" : "opacity:.6"}"><span style="font-size:1.2rem">${jn.includes(i) ? "✅" : "❌"}</span><span style="font-weight:700">${esc(CONFIG.names[i])}</span><span style="margin-left:auto;font-size:.8rem;font-weight:700;color:${jn.includes(i) ? "#087a5a" : "#c4134f"}">${jn.includes(i) ? "In" : "Not yet"}</span></div>`).join("")}</div>`; };
 const wfLeft = L => L.end && (L.ph === "night" || L.ph === "day") ? Math.max(0, Math.ceil((L.end - Date.now()) / 1000)) : -1;
 /* LIVE-PURE-END */
 let LV = { cfg:{}, taps:{}, wolf:null }, LVSIG = "", LADM = false, MYROLE = null, WLOAD = "";
@@ -772,7 +775,7 @@ function lvWolf(L, ME, B){
   if (L.ph === "lobby") {
     const k = "j" + L.gid + "_" + ME, jn = wfJoined(L);
     if (!LV.taps[k] && WJOIN !== k) { WJOIN = k; LV.taps[k] = { j:1 }; DB.doc("taps/" + k).set({ j:1 }).catch(() => { WJOIN = ""; delete LV.taps[k]; }); }
-    return h + `<div class="card"><h2>✅ You are in the lobby</h2><p>${jn.length} of ${pl.length} players are in. The game starts when the host is ready. Keep this screen open!</p><p class="tip">${jn.map(nm).join(" · ")}</p></div>`;
+    return h + `<div class="card"><h2>✅ You are in the lobby</h2><p>The game starts when the host is ready. Keep this screen open!</p><p class="tip">👥 ${jn.length} of ${pl.length} in</p>${wfLobbyList(L)}</div>`;
   }
   if (L.ph === "over") {
     const R = L.roles || {};
@@ -830,7 +833,7 @@ function lvAdmin(L, B){
     const tip = t => `<p class="tip" style="color:var(--ink);margin-top:10px">${t}</p>`;
     if (L.ph === "lobby") {
       const jn = wfJoined(L), wait = pl.filter(i => !jn.includes(i)), nw = L.w ? Math.max(1, Math.min(L.w, Math.ceil(jn.length / 2) - 1)) : wfCount(jn.length);
-      h += tip(`👥 In the lobby: <b>${jn.length} of ${pl.length}</b>`) + `<div class="chips" style="justify-content:flex-start">${jn.map(i => `<span class="chip on" style="font-size:.85rem">✅ ${esc(CONFIG.names[i])}</span>`).join("")}${wait.map(i => `<span class="chip" style="font-size:.85rem;opacity:.55">⏳ ${esc(CONFIG.names[i])}</span>`).join("")}</div>`
+      h += tip(`👥 In the lobby: <b>${jn.length} of ${pl.length}</b>`) + wfLobbyList(L)
         + tip(`Start now with who is in, or wait for more. People who join late can only watch.${jn.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${jn.length >= 6 ? ", 1 seer" : ""}${jn.length >= 7 ? ", 1 doctor" : ""}. Nobody, not even you, chooses who.` : "<br>Need at least 5 players in the lobby."}`)
         + tip(`💬 Discussion after each night: <b>${disc ? disc + " min" : "none"}</b> (voting opens after it)`) + `<div class="opts">${[0, 1, 2, 3, 5].map(m => `<button class="btn ${m === disc ? "" : "alt"} wdsc" data-m="${m}">${m ? m + " min" : "None"}</button>`).join("")}</div>`
         + tip(`🐺 Werewolves: <b>${nw}</b> (Auto = the system decides)`) + `<div class="opts">${[0, 1, 2, 3, 4].map(w => `<button class="btn ${(L.w || 0) === w ? "" : "alt"} wwn" data-w="${w}">${w ? w : "Auto"}</button>`).join("")}</div>` + (L.bots ? tip(`🤖 Bots playing (you are the moderator): <b>${pl.length}</b>`) + `<div class="opts">${[5, 8, 12, 16, 17].map(n => `<button class="btn ${n === pl.length ? "" : "alt"} wbn" data-n="${n}">${n}</button>`).join("")}</div>` : "")
