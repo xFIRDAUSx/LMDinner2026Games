@@ -124,15 +124,15 @@ const $ = (s, e = document) => e.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const app = $("#app");
 const OFFLINE = false;   // the offline backup copy has this set to true
-let NET = false;
-const ping = () => Promise.race([fetch("api/ver").then(r => r.ok).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]);
+let NET = false, PRACTICE = false;   // PRACTICE = playing alone with bots; nothing is sent to the server
+const ping = () => PRACTICE ? Promise.resolve(true) : Promise.race([fetch("api/ver").then(r => r.ok).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]);
 const COLORS = ["#ff4f9a","#ffd23f","#2de2b0","#4cc9f0","#ff9f43","#b794f6"];
 
 /* ---- storage (works offline; falls back to memory) ---- */
 const mem = {};
-const sget = k => { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } };
-const sset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } };
-const sdel = k => { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } };
+const sget = k => { if (PRACTICE) return mem[k] || null; try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } };
+const sset = (k, v) => { if (PRACTICE) { mem[k] = v; return; } try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } };
+const sdel = k => { if (PRACTICE) { delete mem[k]; return; } try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } };
 
 /* ---- timers cleaned up on every screen change ---- */
 const T = { list: [],
@@ -183,10 +183,12 @@ function showAccounts(){
   T.stop(); me = null; taps = 0;
   app.innerHTML = `<div class="fade"><h1 id="ttl">🎉 Line Management Annual Dinner 2026 Games</h1>
   <p class="sub">${esc(CONFIG.eventName)} · Tap your name to start</p>
+  ${PRACTICE || OFFLINE ? "" : `<button class="gcard" id="prb"><span class="ic" style="background:var(--sky)">🤖</span><span><b>Practice with bots</b><span class="s">Try every game alone first. Nothing counts.</span></span><span class="st">▶️</span></button>`}
   <input id="srch" type="text" placeholder="🔍 Search your name" style="text-align:left"><div class="accs">${CONFIG.names.map((n,i)=>{const p=progOf(n);const c=p.done.filter(Boolean).length;
     return `<button class="acc" data-i="${i}"><span class="av" style="background:${COLORS[i%COLORS.length]}">${esc(n.trim().charAt(0).toUpperCase())}</span><span>${esc(n)}<small>${notAtt(n)?"Not attending":giftOpen(n)?"🎁 Gift unlocked":c+"/6 clues"}</small></span></button>`}).join("")}</div></div>`;
   app.querySelectorAll(".acc").forEach(b => b.onclick = () => pick(+b.dataset.i));
   $("#srch").oninput = e => { const q = e.target.value.toLowerCase(); app.querySelectorAll(".acc").forEach(b => b.style.display = b.textContent.toLowerCase().includes(q) ? "" : "none"); };
+  const prb = $("#prb"); if (prb) prb.onclick = startPractice;
   $("#ttl").onclick = () => { if (++taps >= 5) { taps = 0; showAdminLogin(); } };
 }
 
@@ -494,7 +496,7 @@ function gOdd(el, win){
 
 /* ============ ONLINE (needs the published link) ============ */
 let DB = null;
-const jf = async (u, o) => { const r = await fetch(u, o); if (!r.ok) { let m = String(r.status); try { m += " " + (await r.json()).error; } catch (e) {} throw new Error(m); } return r.json(); };
+const jf = async (u, o) => { if (PRACTICE) return mockApi(u, o); const r = await fetch(u, o); if (!r.ok) { let m = String(r.status); try { m += " " + (await r.json()).error; } catch (e) {} throw new Error(m); } return r.json(); };
 const snapOf = (id, d) => ({ id, exists: d != null, data: () => d == null ? undefined : d });
 /* Light polling: each check asks only for small version numbers (shared by every list on screen);
    a list is downloaded again only when it changed, after this phone saved something, or every 30s as a safety net.
@@ -601,7 +603,7 @@ function gRps(el, win){
   wref.get().then(s => { beaten = (s.exists && s.data().beaten) || []; render(); }).catch(() => {});
   listen(DB.collection("rps"), snap => { matches = {}; snap.docs.forEach(d => { const m = d.data(); if (m && m.players && m.players.includes(ME)) matches[d.id] = m; }); render(); });
   function open(o){ cur = o; const m = matches[mid(o)];
-    if (!m || !m.open) DB.doc("rps/" + mid(o)).set({ players:[Math.min(ME,o), Math.max(ME,o)], from:ME, open:true, round:((m && m.round) || 0) + 1, ties:0 }); render(); }
+    if (!m || !m.open || (m["mv"+ME] && m["mv"+o] && m["mv"+ME] !== m["mv"+o])) DB.doc("rps/" + mid(o)).set({ players:[Math.min(ME,o), Math.max(ME,o)], from:ME, open:true, round:((m && m.round) || 0) + 1, ties:0 }); render(); }
   function render(){
     if (done) return;
     if (beaten.length >= GOAL) { done = true; return win(); }
@@ -683,7 +685,7 @@ async function markWolfDone(pl){
 }
 const clockTxt = L => { const s = wfLeft(L); return s < 0 ? "" : s === 0 ? "⏱ Time's up!" : "⏱ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left"; };
 function showLive(adm, back){
-  T.stop(); LADM = !!adm; LVSIG = "";
+  T.stop(); LADM = !!adm || PRACTICE; LVSIG = "";
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🎉 Live Party</span></div><div id="lv"></div></div>`;
   $("#bk").onclick = back;
   if (OFFLINE) return needNet($("#lv"));
@@ -796,10 +798,83 @@ function lvAdmin(L, B){
   return h + `</div>`;
 }
 
+/* ============ PRACTICE MODE: play alone with bots ============
+   Everything stays on this phone: a pretend server in memory, made-up bot names,
+   progress kept in memory only. Real guests' wins, gifts and Werewolf games are never touched. */
+const PX_NAMES = ["You","Aina (bot)","Ben (bot)","Chloe (bot)","Dev (bot)","Elena (bot)","Farid (bot)","Grace (bot)","Hafiz (bot)","Ivy (bot)","Jason (bot)","Kavya (bot)","Liam (bot)","Mei (bot)","Nadia (bot)","Omar (bot)","Priya (bot)"];
+const PX = { col:{ rps:{}, wins:{}, taps:{}, ttt:{}, cfg:{} }, wolf:null, wacts:{} };
+const pxPick = a => a[Math.floor(Math.random() * a.length)], pxChance = x => Math.random() < x;
+async function mockApi(u, o){
+  o = o || {}; await new Promise(r => setTimeout(r, 40));
+  const p = new URL(u, "http://x/").pathname.split("/").filter(Boolean), m = o.method || "GET", b = o.body ? JSON.parse(o.body) : {}, cl = x => JSON.parse(JSON.stringify(x));
+  if (p[1] === "wolf") return cl(pxWolf(p[2], b));
+  if (p[1] === "ver") { const t = Date.now(), v = {}; Object.keys(PX.col).forEach(k => v[k] = t); return { v }; }   // bots change things all the time, so always re-read
+  const c = PX.col[p[2]]; if (!c) throw new Error("404 not found");
+  if (p[1] === "col") { if (m === "DELETE") { PX.col[p[2]] = {}; return { ok:true }; } return { docs: Object.keys(c).map(id => ({ id, data: cl(c[id]) })) }; }
+  if (m === "GET") return { data: c[p[3]] ? cl(c[p[3]]) : null };
+  c[p[3]] = b.merge ? Object.assign({}, c[p[3]] || {}, b.data) : b.data; return { ok:true };
+}
+function pxWolf(a, b){
+  if (a === "deal") { const pl = shuffle([...new Set(b.pl)]), n = pl.length, w = Math.min(Math.max(1, b.w | 0), Math.ceil(n / 2) - 1), roles = {};
+    pl.forEach((id, k) => roles[id] = k < w ? "W" : k === w && n >= 6 ? "S" : k === w + 1 && n >= 7 ? "D" : "V");
+    PX.wolf = { gid:String(b.gid), roles }; PX.wacts = {}; return { gid:String(b.gid), roles, acts:{} }; }
+  if (a === "all") return PX.wolf ? { ...PX.wolf, acts:PX.wacts } : { gid:null, roles:{}, acts:{} };
+  if (a === "unlock") return { ok:true };
+  const g = PX.wolf; if (!g || g.gid !== String(b.gid)) throw new Error("409 no game");
+  const role = g.roles[b.p]; if (!role) throw new Error("404 not playing");
+  if (a === "me") return { role, wolves: role === "W" ? Object.keys(g.roles).filter(i => g.roles[i] === "W" && +i !== b.p).map(Number) : [] };
+  return pxAct(b.p, b.t);
+}
+function pxAct(p, t){
+  const g = PX.wolf, L = PX.col.cfg.live, role = g.roles[p];
+  if (!L || L.mode !== "wolf" || L.ph !== "night") throw new Error("409 not night time");
+  const acts = PX.wacts["n" + L.r] = PX.wacts["n" + L.r] || {};
+  if (role === "S" && p in acts) return { t:acts[p], wolf:g.roles[acts[p]] === "W", locked:true };
+  acts[p] = t; return role === "S" ? { t, wolf:g.roles[t] === "W" } : { t };
+}
+// the bots: everyone who is not you plays on their own, with small random delays
+function botTick(){
+  const C = PX.col, ME = me ? CONFIG.names.indexOf(me) : -1, N = CONFIG.names.length;
+  Object.values(C.ttt).forEach(m => { const bt = m.turn; if (m.status !== "play" || bt === ME || !pxChance(.6)) return;
+    const sym = m.x === bt ? "X" : "O", view = sym === "O" ? m.board : m.board.replace(/[XO]/g, c => c === "X" ? "O" : "X");
+    const free = [...m.board].map((c, i) => c === "_" ? i : -1).filter(i => i >= 0), k = pxChance(.35) ? pxPick(free) : tttBot(view);
+    const nb = m.board.slice(0, k) + sym + m.board.slice(k + 1), r = tttEnd(nb);
+    Object.assign(m, { board:nb, turn:m.players.find(i => i !== bt), status: r === null ? "play" : r === "D" ? "draw" : "won", winner: r && r !== "D" ? bt : null }); });
+  Object.values(C.rps).forEach(m => { const bt = m.players.find(i => i !== ME); if (!m.open || bt == null) return;
+    if (m["mv" + bt] == null && pxChance(.5)) m["mv" + bt] = pxPick(["R", "P", "S"]);
+    if (m.from === bt && m["mv" + bt] && m["mv" + bt] === m["mv" + ME]) { m.tieAt = m.tieAt || Date.now(); if (Date.now() - m.tieAt > 2000) { m["mv" + bt] = m["mv" + ME] = null; m.ties = (m.ties || 0) + 1; delete m.tieAt; } } });
+  const L = C.cfg.live; if (!L) return;
+  if (L.mode === "mlt" && !L.show) for (let i = 0; i < N; i++) { const k = "m" + L.gid + "_" + i, v = C.taps[k];
+    if (i === ME || (v && v.q === L.q) || !pxChance(.3)) continue; C.taps[k] = { q:L.q, to: pxChance(.6) ? (L.q * 5 + pxPick([1, 2, 3, 3, 0])) % N : Math.floor(Math.random() * N) }; }
+  if (L.mode === "wolf" && PX.wolf && PX.wolf.gid === L.gid) { const R = PX.wolf.roles, al = (L.pl || []).filter(i => wfAlive(L, i));
+    if (L.ph === "night") { const acts = PX.wacts["n" + L.r] || {};
+      al.forEach(i => { if (i === ME || !"WSD".includes(R[i]) || acts[i] != null || !pxChance(.35)) return;
+        const pack = al.find(j => R[j] === "W" && acts[j] != null), opts = R[i] === "W" ? al.filter(t => R[t] !== "W") : R[i] === "S" ? al.filter(t => t !== i) : al;
+        if (opts.length) pxAct(i, R[i] === "W" && pack != null ? acts[pack] : pxPick(opts)); }); }
+    if (L.ph === "day") { const votes = al.map(i => C.taps["a" + L.gid + "_" + i]).filter(v => v && v.ph === "d" + L.r).map(v => v.t);
+      al.forEach(i => { const k = "a" + L.gid + "_" + i, v = C.taps[k]; if (i === ME || (v && v.ph === "d" + L.r) || !pxChance(.3)) return;
+        const opts = al.filter(t => t !== i && !(R[i] === "W" && R[t] === "W")), fav = votes.filter(t => opts.includes(t));
+        if (opts.length) C.taps[k] = { ph:"d" + L.r, t: fav.length && pxChance(.5) ? pxPick(fav) : pxPick(opts) }; }); } }
+}
+function startPractice(){
+  PRACTICE = true; CONFIG.names = PX_NAMES.slice(); CONFIG.notAttending = []; CONFIG.presents = {}; CFG = null; WDONE = null;
+  LV = { cfg:{}, taps:{}, wolf:null }; MYROLE = null; WLOAD = "";
+  CONFIG.defaultPresent = "This is only a PRACTICE number. Your real number shows up when you play with your own name.";
+  // two bots are already waiting to play with you
+  PX.col.ttt.m0_2 = { players:[0, 2], x:2, o:0, board:"_________", turn:2, status:"play", from:2, round:1 };
+  PX.col.rps.m0_5 = { players:[0, 5], from:5, open:true, round:1, ties:0 };
+  document.body.style.paddingBottom = "64px";
+  document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--sun);border-top:3px solid var(--ink);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">🤖 Practice mode · nothing counts<button class="back" id="pxx" style="min-height:38px;padding:6px 14px">Exit</button></div>`);
+  $("#pxx").onclick = () => location.replace(location.pathname);
+  setInterval(botTick, 900);
+  pick(0);
+}
+
 if (location.protocol.startsWith("http") && /\.html$/.test(location.pathname)) history.replaceState(null, "", "/" + location.search);   // clean link, no .html
 history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
 addEventListener("popstate", () => { const b = $("#bk"); if (b) { b.click(); history.pushState({ s:1 }, ""); } });   // phone back button = on-screen back button
 (async () => {
+  if (new URLSearchParams(location.search).has("practice")) return startPractice();
   await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2500))]); showAccounts();
   const i = parseInt(new URLSearchParams(location.search).get("p"), 10) - 1; if (i >= 0 && i < CONFIG.names.length) pick(i);
 })();
