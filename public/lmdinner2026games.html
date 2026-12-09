@@ -793,16 +793,16 @@ function lvAdmin(L, B){
   if (L.mode === "wolf") {
     const tip = t => `<p class="tip" style="color:var(--ink);margin-top:10px">${t}</p>`;
     if (L.ph === "lobby") {
-      const nw = L.bots && L.w ? Math.min(L.w, Math.ceil(pl.length / 2) - 1) : wfCount(pl.length);
-      h += tip(`Players: <b>${pl.length}</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}.${L.bots && L.w ? "" : " Nobody, not even you, chooses who."}` : "<br>Need at least 5 players."}`)
+      const nw = L.w ? Math.min(L.w, Math.ceil(pl.length / 2) - 1) : wfCount(pl.length);
+      h += tip(`Players: <b>${pl.length}</b>${pl.length >= 5 ? `<br>The system will secretly pick <b>${nw} werewol${nw > 1 ? "ves" : "f"}</b>${pl.length >= 6 ? ", 1 seer" : ""}${pl.length >= 7 ? ", 1 doctor" : ""}. Nobody, not even you, chooses who.` : "<br>Need at least 5 players."}`)
         + tip(`💬 Discussion after each night: <b>${disc ? disc + " min" : "none"}</b> (voting opens after it)`) + `<div class="opts">${[0, 1, 2, 3, 5].map(m => `<button class="btn ${m === disc ? "" : "alt"} wdsc" data-m="${m}">${m ? m + " min" : "None"}</button>`).join("")}</div>`
-        + (L.bots ? tip(`🐺 Werewolves: <b>${nw}</b> (practice only: you choose)`) + `<div class="opts">${[0, 1, 2, 3, 4].map(w => `<button class="btn ${(L.w || 0) === w ? "" : "alt"} wwn" data-w="${w}">${w ? w : "Auto"}</button>`).join("")}</div>` + tip(`🤖 Players (you + bots): <b>${pl.length}</b>`) + `<div class="opts">${[5, 8, 12, 17, 18].map(n => `<button class="btn ${n === pl.length ? "" : "alt"} wbn" data-n="${n}">${n}</button>`).join("")}</div>` : "")
-        + (L.bots ? "" : bt("wb", "Only attending (" + att.length + ")", 1) + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1)) + (pl.length >= 5 ? bt("wr", "🎲 Deal secret roles") : "");
+        + tip(`🐺 Werewolves: <b>${nw}</b> (Auto = the system decides)`) + `<div class="opts">${[0, 1, 2, 3, 4].map(w => `<button class="btn ${(L.w || 0) === w ? "" : "alt"} wwn" data-w="${w}">${w ? w : "Auto"}</button>`).join("")}</div>` + (L.bots ? tip(`🤖 Players (you + bots): <b>${pl.length}</b>`) + `<div class="opts">${[5, 8, 12, 17, 18].map(n => `<button class="btn ${n === pl.length ? "" : "alt"} wbn" data-n="${n}">${n}</button>`).join("")}</div>` : "")
+        + (L.bots ? "" : bt("wb", "Only attending (" + att.length + ")", 1) + bt("wa", "Everyone (" + CONFIG.names.length + ")", 1)) + (pl.length >= 5 ? bt("wr", "🎲 Deal secret roles and start night 1") : "");
       B.push(() => app.querySelectorAll(".wwn").forEach(b => b.onclick = () => go(() => putLive({ ...L, w:+b.dataset.w }))));
       B.push(() => app.querySelectorAll(".wdsc").forEach(b => b.onclick = () => go(() => putLive({ ...L, disc:+b.dataset.m }))));
       B.push(() => app.querySelectorAll(".wbn").forEach(b => b.onclick = () => go(() => { const ME = Math.max(0, CONFIG.names.indexOf(me)), o = shuffle(CONFIG.names.map((n, i) => i).filter(i => i !== ME)).slice(0, +b.dataset.n - 1); return putLive({ ...L, pl:[ME, ...o].sort((a, c) => a - c) }); })));
       on("wa", () => putLive({ ...L, pl:CONFIG.names.map((n, i) => i) })); on("wb", () => putLive({ ...L, pl:att }));
-      on("wr", async () => { LV.wolf = await wpost("deal", { gid:L.gid, pl, w:nw }, pinQ()); await putLive({ ...L, ph:"ready", nw, msg:"🎭 Roles are handed out! Check your secret role. There are " + nw + " werewol" + (nw > 1 ? "ves" : "f") + " among you…" }); });
+      on("wr", async () => { LV.wolf = await wpost("deal", { gid:L.gid, pl, w:nw }, pinQ()); await putLive({ ...L, ph:"night", r:1, end:0, nw, msg:"🎭 Roles are handed out! Check your secret role. There are " + nw + " werewol" + (nw > 1 ? "ves" : "f") + " among you… 🌙 Night 1 falls. Close your eyes…" }); });
     } else if (L.ph === "ready") { h += bt("ws", "🌙 Start night 1"); on("ws", () => putLive({ ...L, ph:"night", r:1, end:0, msg:"🌙 Night 1 falls. Close your eyes…" })); }
     else if (!R && L.ph !== "over") h += tip("Loading the secret roles…");
     else if (L.ph === "night") {
