@@ -29,7 +29,10 @@ async function wolf(a, req, pinOk, send){
     const pl = Array.isArray(b.pl) ? [...new Set(b.pl)].filter(isId) : [], n = pl.length, w = Math.min(Math.max(1, b.w | 0), Math.ceil(n / 2) - 1);
     if (n < 4 || !b.gid) return send(400, { error: "need at least 4 players" });
     for (let i = n - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pl[i], pl[j]] = [pl[j], pl[i]]; }
-    const roles = {}; pl.forEach((id, k) => roles[id] = k < w ? "W" : k === w && n >= 6 ? "S" : k === w + 1 && n >= 7 ? "D" : "V");
+    // seers and doctors: the host's choice, or Auto (1 seer from 6 players, 1 doctor from 7)
+    const cnt = (v, auto) => Number.isInteger(v) && v >= 0 ? v : auto;
+    const se = Math.min(cnt(b.s, n >= 6 ? 1 : 0), n - w - 1), dc = Math.min(cnt(b.d, n >= 7 ? 1 : 0), n - w - 1 - se);
+    const roles = {}; pl.forEach((id, k) => roles[id] = k < w ? "W" : k < w + se ? "S" : k < w + se + dc ? "D" : "V");
     await pipe([["DEL", WK], ["HSET", WK, "g", JSON.stringify({ gid: String(b.gid), roles })], bump("wolf")]);
     return send(200, { gid: String(b.gid), roles, acts: {} });
   }
@@ -57,6 +60,7 @@ async function wolf(a, req, pinOk, send){
     if (a === "me") return send(200, { role, wolves: role === "W" ? Object.keys(g.roles).filter(i => g.roles[i] === "W" && +i !== p).map(Number) : [] });
     const L = await getJ("lm:cfg", "live"), t = b.t;
     if (!L || L.mode !== "wolf" || L.gid !== g.gid || L.ph !== "night") return send(409, { error: "not night time" });
+    if (L.nend && Date.now() > L.nend + 5000) return send(409, { error: "time is up for tonight" });   // a few seconds of grace for phone clocks
     const up = i => (L.pl || []).includes(i) && !(L.dead || []).includes(i), key = "n" + L.r, f = "a:" + key + ":" + p;
     if (!"WSD".includes(role) || !up(p)) return send(403, { error: "you cannot act tonight" });
     if (!isId(t) || !up(t) || (role === "W" && g.roles[t] === "W") || (role === "S" && t === p)) return send(400, { error: "bad target" });
