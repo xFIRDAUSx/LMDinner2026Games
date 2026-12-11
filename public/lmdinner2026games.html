@@ -740,10 +740,12 @@ function wfNight(L, R, acts){
 const wfBoard = acts => { const c = {}; acts.forEach(([i, t]) => (c[t] = c[t] || []).push(i));
   return Object.entries(c).map(([t, v]) => [+t, v.length, v]).sort((a, b) => b[1] - a[1]); };
 function wfDay(L, R, taps){
-  const acts = wfActs(taps, L, "d" + L.r).filter(([i, t]) => wfAlive(L, i) && wfAlive(L, t)), out = wfTop(acts.map(([, t]) => t)), dead = (L.dead || []).slice(), how = { ...(L.how || {}) }; let msg;
-  const tally = wfBoard(acts), tie = tally.length > 1 && tally[1][1] === tally[0][1];
-  if (out >= 0) { dead.push(out); how[out] = "vote"; msg = "🗳️ " + CONFIG.names[out] + " got the most votes (" + tally.find(x => x[0] === out)[1] + ")" + (tie ? ", after a tie decided at random," : "") + " and is out! They were a " + LROLE[R[out]] + "."; } else msg = "🗳️ Nobody voted, so nobody was eliminated.";
-  const n = { ...L, dead, how, msg, tally, vout:out }, w = wfWinner(n, R);
+  // a tie for the most votes means nobody is out today
+  const acts = wfActs(taps, L, "d" + L.r).filter(([i, t]) => wfAlive(L, i) && wfAlive(L, t)), dead = (L.dead || []).slice(), how = { ...(L.how || {}) }; let msg;
+  const tally = wfBoard(acts), tie = tally.length > 1 && tally[1][1] === tally[0][1], out = tally.length && !tie ? tally[0][0] : -1;
+  if (out >= 0) { dead.push(out); how[out] = "vote"; msg = "🗳️ " + CONFIG.names[out] + " got the most votes (" + tally[0][1] + ") and is out! They were a " + LROLE[R[out]] + "."; }
+  else msg = tie ? "🤝 It's a tie, nobody is out today." : "🗳️ Nobody voted, so nobody was eliminated.";
+  const n = { ...L, dead, how, msg, tally, vout:out, vtie:tie }, w = wfWinner(n, R);
   if (w) wfEnd(n, w, R); else { n.ph = "night"; n.r = L.r + 1; n.nend = wfNightEnd(L); n.msg += " 🌙 Night falls…"; } return n;
 }
 // when the clock runs out: if any werewolf is still alive, the werewolves win
@@ -781,7 +783,7 @@ function wfScript(L, R, acts){
     return v >= 0 ? q(`Good morning, village. Sadly, last night the werewolves got <b>${nm(v)}</b>. ${nm(v)}, you're out. Please stay quiet and give no hints.`)
       : q("Good morning, village. Last night, <b>nobody died</b>. Someone was lucky!") + note("Never say the Doctor saved someone. Just say nobody died, so the Doctor stays secret."); };
   const voteOut = () => L.vout >= 0 && L.vout != null ? q(`<b>${nm(L.vout)}</b> got the most votes and is out. ${nm(L.vout)} was… a <b>${role(L.vout)}</b>!`) + (L.ph === "over" ? "" : q(`${nm(L.vout)}, please stay quiet from now on.`))
-    : q("Nobody voted, so nobody is out today.");
+    : L.vtie ? q("It's a tie! Nobody is out today.") : q("Nobody voted, so nobody is out today.");
   const roles = () => { // call every role that was dealt, even if they are out, so the call itself gives nothing away
     const r = ["Werewolves", cnt("S") ? (cnt("S") > 1 ? "Seers" : "Seer") : "", cnt("D") ? (cnt("D") > 1 ? "Doctors" : "Doctor") : ""].filter(Boolean);
     return r.length > 1 ? r.slice(0, -1).join(", ") + " and " + r[r.length - 1] : r[0]; };
@@ -797,7 +799,7 @@ function wfScript(L, R, acts){
     + q("The <b>Seer</b> can check one person each night to see if they're a werewolf.")
     + q("The <b>Doctor</b> can protect one person each night from the werewolves.")
     + q(`Every night, everyone closes their eyes and the special roles act on their phones${(L.nt ?? 60) ? ", with a time limit" : ""}. In the morning I'll tell you what happened.`)
-    + q("Then we discuss and vote on our phones for who we think is a werewolf. The person with the most votes is out. Everyone can see who voted for whom.")
+    + q("Then we discuss and vote on our phones for who we think is a werewolf. The person with the most votes is out. If there's a tie, nobody is out. Everyone can see who voted for whom.")
     + q("Players who are out can't talk or give hints.")
     + q("The villagers win when every werewolf is gone. The werewolves win when they match the villagers in number. Let's play!")
     + note("Wait until the people you want are in the lobby, then deal the roles.");
@@ -805,7 +807,7 @@ function wfScript(L, R, acts){
     + sec(`Night ${L.r}`) + night();
   else if (L.ph === "day") h = sec(`Morning ${L.r}`) + q("Everyone, open your eyes!") + morning()
     + sec("Vote") + (wfTalk(L) > 0 ? q(`Time to discuss. Who's acting suspicious? You have ${Math.ceil(wfTalk(L) / 60)} minute${wfTalk(L) > 60 ? "s" : ""}. When the timer ends, vote on your phone.`) + note("Voting opens on their phones when the timer ends.")
-      : q("Time to vote! On your phone, tap who you think is a werewolf. The most votes is out.") + note("When everyone has voted, tap “Count the votes”. Then read the vote result that appears here."));
+      : q("Time to vote! On your phone, tap who you think is a werewolf. The most votes is out. A tie means nobody is out.") + note("When everyone has voted, tap “Count the votes”. Then read the vote result that appears here."));
   else if (L.ph === "over") { const d = L.dead || [], last = d[d.length - 1], byVote = last != null && (L.how || {})[last] === "vote";
     h = (byVote ? sec("Vote result") + voteOut() : last != null || L.nv != null ? sec("Morning") + q("Everyone, open your eyes!") + morning() : "")
       + sec("End") + q(`Game over! The <b>${L.win === "wolves" ? "werewolves" : "villagers"}</b> win!`)
@@ -911,10 +913,10 @@ function lvWolf(L, ME, B){
   const votingOpen = ph === "day" && !wfTalk(L);
   let h = `<div class="wban ${ph}"><span class="em">${em}</span><div><h2>${title}</h2><p>${sub}</p></div></div>`;
   if (L.msg || (ph !== "lobby" && pl.length)) h += `<div class="card">${L.msg ? `<p class="wnews" style="margin:0">${esc(L.msg)}</p>` : ""}<p id="wclk" style="font-weight:800;margin:4px 0 0">${clockTxt(L)}</p>`
-    + (L.tally && L.tally.length && ph !== "day" ? `<details ${ph === "over" ? "" : "open"} style="margin:10px 0 0"><summary>🗳️ How the village voted</summary>${voteBoard(L.tally, L.vout)}</details>` : "")
+    + (L.tally && L.tally.length && ph !== "day" ? `<details ${ph === "over" ? "" : "open"} style="margin:10px 0 0"><summary>🗳️ How the village voted</summary>${L.vtie ? `<p class="tip" style="margin:6px 0 0">🤝 It's a tie, nobody is out.</p>` : ""}${voteBoard(L.tally, L.vout)}</details>` : "")
     + (ph !== "lobby" && ph !== "over" ? `<div class="wstrip">${pl.map(i => `<span class="${alive(i) ? "" : "out"}">${alive(i) ? "🙂" : "💀"} ${nm(i).split(",")[0]}</span>`).join("")}</div>` : "") + `</div>`;
   const board = votingOpen ? wfBoard(wfActs(LV.taps, L, "d" + L.r).filter(([i, t]) => alive(i) && alive(t))) : [], nv = board.reduce((a, x) => a + x[1], 0);
-  const live = votingOpen ? `<div class="card"><h2>📊 Live votes</h2><p class="tip">${nv} of ${pl.filter(alive).length} have voted. The most votes is out when the host counts.</p>${board.length ? (board.length > 1 && board[1][1] === board[0][1] ? `<p class="tip">🤝 Tie at the top right now. If it stays a tie, one of them is picked at random.</p>` : "") + voteBoard(board, board.length === 1 || board[1][1] < board[0][1] ? board[0][0] : -1) : "<p>No votes yet.</p>"}</div>` : "";
+  const live = votingOpen ? `<div class="card"><h2>📊 Live votes</h2><p class="tip">${nv} of ${pl.filter(alive).length} have voted. The most votes is out when the host counts. A tie means nobody is out.</p>${board.length ? (board.length > 1 && board[1][1] === board[0][1] ? `<p class="tip">🤝 Tie at the top right now. If it stays a tie, nobody is out.</p>` : "") + voteBoard(board, board.length === 1 || board[1][1] < board[0][1] ? board[0][0] : -1) : "<p>No votes yet.</p>"}</div>` : "";
   if (ME >= 0 && ME === wfMod(L)) return h + live + `<div class="card"><h2>🎙 You are the moderator</h2><p>You don't play and get no role. ${LADM ? "Follow the script in the host controls below." : "Run the game from Admin → Run Wolf Games."} Your gift unlocks when the game ends.</p></div>`;
   if (!pl.includes(ME)) return h + live + (pl.length ? `<div class="card"><p>👀 You are watching this game.</p></div>` : "");
   if (ph === "lobby") {
