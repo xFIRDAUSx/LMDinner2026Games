@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const PIN = process.env.ADMIN_PIN || "2026";
-const COLS = ["rps", "wins", "taps", "ttt", "cfg"];
+const COLS = ["rps", "wins", "taps", "ttt", "cfg", "swap"];   // swap = the Gift Swap board
 const WK = "lm:wolf", TK = "lm:wtok";   // werewolf secrets: never readable through /col or /doc
 const redis = async cmd => {
   const r = await fetch(URL_, { method: "POST", headers: { Authorization: "Bearer " + TOKEN }, body: JSON.stringify(cmd) });
@@ -84,7 +84,7 @@ module.exports = async (req, res) => {
     if (p[1] === "wolf") return await wolf(p[2], req, pinOk, send);
     if (p[1] === "reset" && req.method === "POST") {   // admin: wipe every game, player and gift record for a fresh start; keeps the guest list and gift numbers (cfg "state")
       if (!pinOk) return send(403, { error: "wrong pin" });
-      await pipe([["DEL", "lm:rps", "lm:wins", "lm:taps", "lm:ttt", WK, TK], ["HDEL", "lm:cfg", "ping", "wfdone"], ["HSET", "lm:cfg", "live", JSON.stringify({ mode: "none" })],
+      await pipe([["DEL", "lm:rps", "lm:wins", "lm:taps", "lm:ttt", "lm:swap", WK, TK], ["HDEL", "lm:cfg", "ping", "wfdone"], ["HSET", "lm:cfg", "live", JSON.stringify({ mode: "none" })],
         ...COLS.map(bump), bump("wolf")]);
       return send(200, { ok: true });
     }
