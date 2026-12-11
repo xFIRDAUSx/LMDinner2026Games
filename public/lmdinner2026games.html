@@ -255,11 +255,12 @@ function showHub(){
   app.innerHTML = `<div class="fade">
   <div class="top"><button class="back" id="bk">← Names</button><span class="who">Hi ${esc(me)}! 👋</span></div>
   <button class="gcard ${giftOpen(me)?"done":""}" id="gift" style="margin-bottom:16px"><span class="ic" style="background:var(--pink)">🎁</span><span><b>My gift exchange number</b><span class="s">${giftOpen(me)?"Unlocked! Tap to see your number":"Locked. Finish Werewolf or solve the Math Lock to open it"}</span></span><span class="st">${giftOpen(me)?"🎁":"🔒"}</span></button>
+  <button class="gcard" id="swp" style="margin-bottom:16px"><span class="ic" style="background:var(--sun)">🔄</span><span><b>Gift Swap</b><span class="s">Open a new gift or steal one. Your phone tells you when it's your turn</span></span><span class="st">▶️</span></button>
   <h1>Your quest</h1><p class="sub">Win all 6 games. Each one gives you a clue for the final math question.</p>
   ${GAMES.map((g,i)=>`<button class="gcard ${prog.done[i]?"done":""}" data-i="${i}"><span class="ic" style="background:${g.col}">${g.ic}</span><span><b>Game ${i+1}: ${OFFLINE&&g.at||g.t}</b><span class="s">${prog.done[i]?"Clue collected — tap to see it":(OFFLINE&&g.as||g.s)}</span></span><span class="st">${prog.done[i]?"✅":"▶️"}</span></button>`).join("")}
   <button class="gcard final ${prog.solved?"done":""}" id="fin"><span class="ic" style="background:#fff">🔐</span><span><b>Final: Math Lock</b><span class="s">${prog.solved?"Gift unlocked — tap to see it":(n===6?"All clues ready. Solve it!":n+"/6 clues collected")}</span></span><span class="st">${prog.solved?"🎁":"🔒"}</span></button></div>`;
   $("#bk").onclick = showAccounts;
-  $("#gift").onclick = showGift;
+  $("#gift").onclick = showGift; $("#swp").onclick = () => showSwap(false, showHub);
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
   $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => wolfOpen(showHub);
@@ -331,8 +332,8 @@ function showPresent(fresh, back){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
   <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
   <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
-  <button class="btn full" id="lvb">🐺 Join the Wolf Games</button></div>`;
-  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => wolfOpen(() => showPresent(false));
+  ${notAtt(me) ? "" : `<button class="btn full" id="swp" style="margin-bottom:10px">🔄 Go to the Gift Swap</button>`}<button class="btn ${notAtt(me) ? "" : "alt "}full" id="lvb">🐺 Join the Wolf Games</button></div>`;
+  $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => wolfOpen(() => showPresent(false)); const sp = $("#swp"); if (sp) sp.onclick = () => showSwap(false, () => showPresent(false, back));
   if (fresh) confetti(60);
 }
 
@@ -361,6 +362,7 @@ function showAdmin(note = "", bad = false){
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🛠 Admin</span></div>
   <div id="nt" class="card" style="display:none;font-weight:800"></div>
   <button class="btn full" id="live" style="margin-bottom:14px">🐺 Run Wolf Games (host)</button>
+  <button class="btn alt full" id="swa" style="margin-bottom:14px">🔄 Gift Swap (host view: play for anyone, undo, restart)</button>
   <div class="card"><h2>Who is coming?</h2><p class="tip" id="cnt">${count()}</p><p class="tip">Tap the button next to a name to switch it.</p>
   <input id="fq" type="text" placeholder="🔍 Search name" style="text-align:left"><div id="list">${CONFIG.names.map((n, i) => row(i)).join("")}</div></div>
   <div class="card"><h2>Everyone</h2><p class="tip">These change the numbers and progress of ALL people, on all phones.</p>
@@ -369,10 +371,10 @@ function showAdmin(note = "", bad = false){
   <button class="btn alt full" id="rp" style="margin-top:12px">🧹 Reset EVERYONE's progress</button>
   <div id="rpc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone starts again from game 1. Are you sure?</b></p><button class="btn full" id="rpy">Yes, reset everyone</button><button class="btn alt full" id="rpn" style="margin-top:8px">Cancel</button></div>
   <button class="btn alt full" id="rg" style="margin-top:12px">🔄 Reset all games</button>
-  <div id="rgc" style="display:none;margin-top:10px"><p class="tip"><b>Stops the Werewolf game and clears all game boards and votes, so a fresh game can start. Gift numbers, unlocked gifts and clues are kept. Sure?</b></p><button class="btn full" id="rgy">Yes, reset all games</button><button class="btn alt full" id="rgn" style="margin-top:8px">Cancel</button></div>
+  <div id="rgc" style="display:none;margin-top:10px"><p class="tip"><b>Stops the Werewolf game and clears all game boards, votes and the Gift Swap, so a fresh game can start. Gift numbers, unlocked gifts and clues are kept. Sure?</b></p><button class="btn full" id="rgy">Yes, reset all games</button><button class="btn alt full" id="rgn" style="margin-top:8px">Cancel</button></div>
   <button class="btn alt full" id="ck" style="margin-top:12px">🔧 Check connection</button>
   <button class="btn full" id="ra" style="margin-top:12px;background:#ff6b6b">🧨 Reset ALL data (fresh start)</button>
-  <div id="rac" style="display:none;margin-top:10px"><p class="tip"><b>Wipes EVERYTHING played so far: Werewolf games, lobby check-ins, Tic Tac Toe, Rock Paper Scissors, gift exchange and unlocked gifts. Every phone starts again from game 1. Only the attending list and gift numbers are kept. Use this before the dinner to clear test data. Sure?</b></p><button class="btn full" id="ray" style="background:#ff6b6b">Yes, wipe all data</button><button class="btn alt full" id="ran" style="margin-top:8px">Cancel</button></div></div>
+  <div id="rac" style="display:none;margin-top:10px"><p class="tip"><b>Wipes EVERYTHING played so far: Werewolf games, lobby check-ins, Tic Tac Toe, Rock Paper Scissors, the Gift Swap and unlocked gifts. Every phone starts again from game 1. Only the attending list and gift numbers are kept. Use this before the dinner to clear test data. Sure?</b></p><button class="btn full" id="ray" style="background:#ff6b6b">Yes, wipe all data</button><button class="btn alt full" id="ran" style="margin-top:8px">Cancel</button></div></div>
   <details class="card"><summary><b>More tools</b></summary><p class="tip" style="margin-top:10px">For one person:</p>
   <select id="hp" style="${fld}">${CONFIG.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
   <button class="btn full" id="ho" style="margin-bottom:10px">Open as this player</button>
@@ -384,7 +386,7 @@ function showAdmin(note = "", bad = false){
   const explain = e => { const m = String((e && e.message) || ""); if (OFFLINE) return "This needs the online version, not the offline file."; if (/403/.test(m)) return "Wrong admin PIN. The ADMIN_PIN on the server must be the same as adminPin in the page.";
     if (/database/i.test(m)) return "The database is not connected on the server yet (connect Upstash Redis in Vercel)."; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Cannot reach the server. Open the online link, not a saved file."; return "Could not save (" + m + ")."; };
   $("#bk").onclick = showAccounts;
-  $("#live").onclick = () => showLive(true, () => showAdmin());
+  $("#live").onclick = () => showLive(true, () => showAdmin()); $("#swa").onclick = () => showSwap(true, () => showAdmin());
   $("#fq").oninput = e => { const q = e.target.value.toLowerCase(); app.querySelectorAll(".arow").forEach(r => r.style.display = r.dataset.n.includes(q) ? "" : "none"); };
   app.querySelectorAll(".tg").forEach(b => b.onclick = async () => { const n = CONFIG.names[+b.dataset.i], was = notAtt(n);
     if (OFFLINE) return say(explain(), true);
@@ -397,7 +399,7 @@ function showAdmin(note = "", bad = false){
   $("#rgy").onclick = async () => { if (OFFLINE) return say(explain(), true);
     try { const pq = "?pin=" + encodeURIComponent(CONFIG.adminPin);
       await jf("api/doc/cfg/live" + pq, { method:"PUT", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ data:{ mode:"none" }, merge:false }) });
-      for (const c of ["taps", "ttt", "rps"]) await jf("api/col/" + c + pq, { method:"DELETE" });
+      for (const c of ["taps", "ttt", "rps", "swap"]) await jf("api/col/" + c + pq, { method:"DELETE" });
       await jf("api/wolf/unlock" + pq, { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
       showAdmin("✅ All games reset. Gifts and clues are kept."); } catch (e) { say(explain(e), true); } };
   ask("#ra", "#rac"); unask("#ra", "#rac", "#ran");
@@ -1026,11 +1028,91 @@ function lvAdmin(L, B){
   return h + `</div>`;
 }
 
+/* ============ GIFT SWAP (White Elephant / Yankee Swap) ============
+   Everyone brings one wrapped gift. Players go in the order of their gift numbers (#1 first).
+   On your turn you EITHER open a new wrapped gift OR steal an opened gift from someone.
+   Whoever is stolen from goes again right away (open a new one or steal a different one; no stealing straight back).
+   A gift can be stolen at most 3 times; then it is locked with its 3rd new owner.
+   No host needed: the game starts when #1 opens the first gift. Admin can act for anyone, undo or restart. */
+const SW_MAX = 3;
+const swOrder = () => CONFIG.names.filter(n => !notAtt(n)).map(n => [CONFIG.names.indexOf(n), secrets(n).answer]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+const swNew = () => ({ gid:Date.now().toString(36), order:swOrder(), k:0, cur:-1, gifts:[], blk:-1, last:"", done:false, hist:[] });
+const swCur = g => g.cur >= 0 ? g.cur : g.order[g.k];
+const swHas = (g, p) => g.gifts.find(x => x.h === p);
+const swCanSteal = (g, x) => !g.done && x.h !== swCur(g) && x.s < SW_MAX && x.id !== g.blk;
+// one move; returns the new state or throws a message a person can read
+function swMove(g, p, a, arg){
+  if (g.done) throw new Error("The gift swap is already finished.");
+  const cur = swCur(g); if (p !== cur) throw new Error("It's not your turn any more.");
+  const nm = i => CONFIG.names[i], n = JSON.parse(JSON.stringify({ ...g, hist:[] }));
+  n.hist = [...(g.hist || []).slice(-9), { ...g, hist:[] }];
+  if (a === "open") {
+    const d = String(arg || "").trim().slice(0, 40) || "Gift " + (g.gifts.length + 1);
+    n.gifts.push({ id:g.gifts.length, d, h:cur, s:0 }); n.last = "🎁 " + nm(cur) + " opened a new gift: " + d;
+    n.k = g.k + 1;   // opening a new gift ends the turn (also after a chain of steals); the next number goes
+    n.cur = -1; n.blk = -1; if (n.k >= n.order.length) n.done = true;
+  } else if (a === "steal") {
+    const x = n.gifts.find(y => y.id === arg); if (!x) throw new Error("That gift doesn't exist.");
+    if (x.s >= SW_MAX) throw new Error("That gift is locked (stolen " + SW_MAX + " times already).");
+    if (x.id === g.blk) throw new Error("You can't steal back the gift that was just taken from you.");
+    if (x.h === cur) throw new Error("You already have that gift.");
+    const v = x.h; x.h = cur; x.s++; n.cur = v; n.blk = x.id;
+    n.last = "🔄 " + nm(cur) + " stole " + x.d + " from " + nm(v) + (x.s >= SW_MAX ? " (now locked 🔒)" : "") + ". " + nm(v) + " goes now!";
+  } else throw new Error("Unknown move.");
+  return n;
+}
+const swRef = () => DB.doc("swap/g");
+async function swDo(p, a, arg){ const s = await swRef().get(); let g = s.exists && s.data().order ? s.data() : swNew(); const n = swMove(g, p, a, arg); await swRef().set(n); return n; }
+
+let SWG = null, SWADM = false;
+function showSwap(adm, back){
+  T.stop(); SWADM = !!adm; SWG = null; let sig = "";
+  app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Back</button><span class="who">🎁 Gift Swap</span></div><div id="swb"><div class="card"><p>Loading…</p></div></div></div>`;
+  $("#bk").onclick = back || showHub;
+  if (OFFLINE) return needNet($("#swb"));
+  listen(DB.collection("swap"), snap => { const d = snap.docs.find(x => x.id === "g"), g = d && d.data() && d.data().order ? d.data() : null; const s = JSON.stringify(g);
+    if (s === sig) return; sig = s; SWG = g; drawSwap(); }, adm ? 1500 : 2500);
+}
+function drawSwap(msg){
+  const el = $("#swb"); if (!el) return;
+  const g = SWG || swNew(), ME = me ? CONFIG.names.indexOf(me) : -1, nm = i => esc(CONFIG.names[i]), cur = swCur(g), N = g.order.length;
+  const mine = ME === cur, act = !g.done && (mine || SWADM), who = SWADM && !mine ? cur : ME, opened = g.gifts.length, wrapped = N - opened;
+  const pos = g.order.indexOf(ME), myTurnNo = pos + 1;
+  let h = msg ? `<div class="card" style="font-weight:800">${esc(msg)}</div>` : "";
+  if (g.done) h += `<div class="card clue"><h2>🎉 The gift swap is finished!</h2><p>Everyone has a gift. Enjoy! The list below shows who goes home with what.</p></div>`;
+  else if (mine) {
+    const robbed = g.cur >= 0;
+    h += `<div class="card clue"><h2>👉 It's YOUR turn${robbed ? " again" : ""}, ${esc(me)}!</h2>`
+      + (robbed && g.gifts[g.blk] ? `<p>😱 ${nm(g.gifts[g.blk].h)} stole your <b>${esc(g.gifts[g.blk].d)}</b>!</p>` : "")
+      + `<p><b>Do ONE of these:</b></p>`
+      + `<p>🎁 <b>Open a new gift</b>: go to the gift table, pick any wrapped gift (${wrapped} left), unwrap it in front of everyone, then type what it is below and tap "I opened it".</p>`
+      + (g.gifts.some(x => swCanSteal(g, x)) ? `<p>🔄 <b>Steal an opened gift</b>: tap <b>Steal</b> on a gift in the list below. That person then takes a turn: they open a new gift or steal a different one.</p>` : `<p>🔄 No opened gift can be stolen right now, so open a new one.</p>`)
+      + `<p class="tip">Rules: a gift can be stolen at most ${SW_MAX} times, then it's locked 🔒 with its owner. ${robbed ? "You can't steal back the gift that was just taken from you." : "Nobody can steal back a gift straight away."}</p></div>`;
+  } else {
+    h += `<div class="card"><h2>🎁 Gift Swap</h2><p>Turn ${Math.min(g.k + 1, N)} of ${N} · ${opened} opened · ${wrapped} still wrapped</p><p><b>${g.gifts.length || g.k ? "Now: " : "First up: "}${nm(cur)}${g.cur >= 0 ? " (was just stolen from, goes again)" : ""}</b></p>`
+      + (g.last ? `<p>${esc(g.last)}</p>` : "")
+      + (ME >= 0 && !SWADM ? (pos < 0 ? `<p class="tip">You're not playing in the swap.</p>` : swHas(g, ME) ? `<p class="tip">You have: <b>${esc(swHas(g, ME).d)}</b>. Someone might steal it! If they do, your phone will tell you it's your turn.</p>` : pos < g.k ? "" : giftOpen(me) ? `<p class="tip">Your turn number is <b>#${myTurnNo}</b>. Keep this screen open: it will tell you when it's your turn.</p>` : `<p class="tip">Your turn comes when your gift number is called. Unlock your gift number (Werewolf or Math Lock) to see it. Keep this screen open!</p>`) : "")
+      + `<details><summary>How it works</summary><p>Everyone brought one wrapped gift. We go in gift-number order, #1 first. On your turn you either 🎁 open a new wrapped gift, or 🔄 steal an opened gift from someone. Whoever loses a gift goes again straight away (open a new one or steal a different one). Each gift can be stolen at most ${SW_MAX} times, then it's locked 🔒. It ends when everyone has a gift.</p></details></div>`;
+  }
+  if (SWADM && !g.done) h += `<div class="card" style="background:#ffe9a8"><p><b>🛠 Host:</b> you can play this turn for <b>${nm(cur)}</b> if their phone is not with them.</p></div>`;
+  if (act) h += `<div class="card"><h2>🎁 Open a new gift</h2><input id="swd" type="text" maxlength="40" placeholder="What is it? e.g. Coffee mug" style="text-align:left"><button class="btn full" id="swo">I opened it 🎁</button></div>`;
+  h += `<div class="card"><h2>Opened gifts (${opened})</h2>${opened ? g.gifts.map(x => { const lock = x.s >= SW_MAX, can = act && swCanSteal(g, x);
+    return `<div class="arow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:2px dashed #ddd;${x.h === ME ? "background:#d6fff2" : ""}"><span style="text-align:left"><b>${esc(x.d)}</b><br><small>with ${nm(x.h)}${x.h === ME ? " (you)" : ""} · ${lock ? "🔒 locked, stays here" : "stolen " + x.s + "/" + SW_MAX}${x.id === g.blk && !g.done ? " · just stolen, can't go straight back" : ""}</small></span>${can ? `<button class="btn alt sws" data-i="${x.id}" style="padding:8px 14px;min-height:0">Steal 🔄</button>` : ""}</div>`; }).join("") : `<p class="tip">No gifts opened yet. ${nm(g.order[0])} goes first.</p>`}</div>`;
+  if (SWADM) h += `<div class="card"><h2>Turn order</h2><p class="tip">${g.order.map((i, k) => (k === g.k && !g.done ? "👉 " : "") + "#" + (k + 1) + " " + nm(i)).join("<br>")}</p>`
+    + `<button class="btn alt full" id="swu" ${(g.hist || []).length ? "" : "disabled"}>↩️ Undo last move</button><button class="btn alt full" id="swr" style="margin-top:10px">🔄 Restart the gift swap</button></div>`;
+  el.innerHTML = h;
+  const run = async f => { try { SWG = await f(); drawSwap(); } catch (e) { drawSwap("⚠️ " + (e.message || e)); } };
+  const o = $("#swo"); if (o) o.onclick = () => { const d = $("#swd").value; if (!d.trim() && !confirm("Open a gift without saying what it is?")) return; run(() => swDo(who, "open", d)).then(() => { if (mine) confetti(30); }); };
+  el.querySelectorAll(".sws").forEach(b => b.onclick = () => { const x = g.gifts.find(y => y.id === +b.dataset.i); if (confirm("Steal " + x.d + " from " + CONFIG.names[x.h] + "?")) run(() => swDo(who, "steal", x.id)); });
+  const u = $("#swu"); if (u) u.onclick = () => run(async () => { const s = await swRef().get(), c = s.exists ? s.data() : null; if (!c || !(c.hist || []).length) throw new Error("Nothing to undo."); const hist = c.hist.slice(), p = hist.pop(); const n = { ...p, hist }; await swRef().set(n); return n; });
+  const r = $("#swr"); if (r) r.onclick = () => { if (confirm("Restart the gift swap from turn #1? All moves are cleared.")) run(async () => { await swRef().set({ reset:Date.now() }); return null; }); };
+}
+
 /* ============ PRACTICE MODE: play alone with bots ============
    Everything stays on this phone: a pretend server in memory, made-up bot names,
    progress kept in memory only. Real guests' wins, gifts and Werewolf games are never touched. */
 const PX_NAMES = ["You","Aina (bot)","Ben (bot)","Chloe (bot)","Dev (bot)","Elena (bot)","Farid (bot)","Grace (bot)","Hafiz (bot)","Ivy (bot)","Jason (bot)","Kavya (bot)","Liam (bot)","Mei (bot)","Nadia (bot)","Omar (bot)","Priya (bot)","Quinn (bot)"];
-const PX = { col:{ rps:{}, wins:{}, taps:{}, ttt:{}, cfg:{} }, wolf:null, wacts:{} };
+const PX = { col:{ rps:{}, wins:{}, taps:{}, ttt:{}, cfg:{}, swap:{} }, wolf:null, wacts:{} };
 const pxPick = a => a[Math.floor(Math.random() * a.length)], pxChance = x => Math.random() < x;
 async function mockApi(u, o){
   o = o || {}; await new Promise(r => setTimeout(r, 40));
@@ -1067,6 +1149,9 @@ function pxAct(p, t){
 // the bots: everyone who is not you plays on their own, with small random delays
 function botTick(){
   const C = PX.col, ME = me ? CONFIG.names.indexOf(me) : -1, N = CONFIG.names.length;
+  const sg = C.swap.g && C.swap.g.order ? C.swap.g : $("#swb") ? swNew() : null, sc = sg ? swCur(sg) : -1;   // gift swap: bots take their turn after a short think
+  if (sg && !sg.done && sc !== ME && pxChance(.35)) { const st = sg.gifts.filter(x => swCanSteal(sg, x));
+    try { C.swap.g = st.length && pxChance(.45) ? swMove(sg, sc, "steal", pxPick(st).id) : swMove(sg, sc, "open", pxPick(["Coffee mug","Scented candle","Chocolate box","Desk plant","Bluetooth speaker","Board game","Cosy socks","Power bank","Tea set","Puzzle","Notebook set","Water bottle","Phone stand","Mini fan","Hand cream","Snack hamper"])); } catch (e) {} }
   Object.values(C.ttt).forEach(m => { const bt = m.turn; if (m.status !== "play" || bt === ME || !pxChance(.6)) return;
     const sym = m.x === bt ? "X" : "O", view = sym === "O" ? m.board : m.board.replace(/[XO]/g, c => c === "X" ? "O" : "X");
     const free = [...m.board].map((c, i) => c === "_" ? i : -1).filter(i => i >= 0), k = pxChance(.35) ? pxPick(free) : tttBot(view);
