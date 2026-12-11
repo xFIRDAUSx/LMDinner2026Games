@@ -161,7 +161,7 @@ const CONFIG = {
   ],
   moderator: "Fathilatul Zakimi, Muhammad Firdaus",   // runs Werewolf, does not play; their gift unlocks when a game they host ends
   presents: {},                  // optional per-name present text
-  defaultPresent: "Show this screen to the organiser and collect the present with this number!",
+  defaultPresent: "This is your turn in the Gift Swap. When your number comes up, open a wrapped gift or steal one. Your phone tells you when it's your turn!",
   notAttendText: "You are not attending the dinner, so here is your answer straight away. The organiser will arrange your present."
 };
 /* ============================================================== */
@@ -254,7 +254,7 @@ function showHub(){
   const n = prog.done.filter(Boolean).length;
   app.innerHTML = `<div class="fade">
   <div class="top"><button class="back" id="bk">← Names</button><span class="who">Hi ${esc(me)}! 👋</span></div>
-  <button class="gcard ${giftOpen(me)?"done":""}" id="gift" style="margin-bottom:16px"><span class="ic" style="background:var(--pink)">🎁</span><span><b>My gift exchange number</b><span class="s">${giftOpen(me)?"Unlocked! Tap to see your number":"Locked. Finish Werewolf or solve the Math Lock to open it"}</span></span><span class="st">${giftOpen(me)?"🎁":"🔒"}</span></button>
+  <button class="gcard ${giftOpen(me)?"done":""}" id="gift" style="margin-bottom:16px"><span class="ic" style="background:var(--pink)">🎁</span><span><b>My Gift Swap turn number</b><span class="s">${giftOpen(me)?"Unlocked! Tap to see your number":"Locked. Finish Werewolf or solve the Math Lock to open it"}</span></span><span class="st">${giftOpen(me)?"🎁":"🔒"}</span></button>
   <button class="gcard" id="swp" style="margin-bottom:16px"><span class="ic" style="background:var(--sun)">🔄</span><span><b>Gift Swap</b><span class="s">Open a new gift or steal one. Your phone tells you when it's your turn</span></span><span class="st">▶️</span></button>
   <h1>Your quest</h1><p class="sub">Win all 6 games. Each one gives you a clue for the final math question.</p>
   ${GAMES.map((g,i)=>`<button class="gcard ${prog.done[i]?"done":""}" data-i="${i}"><span class="ic" style="background:${g.col}">${g.ic}</span><span><b>Game ${i+1}: ${OFFLINE&&g.at||g.t}</b><span class="s">${prog.done[i]?"Clue collected — tap to see it":(OFFLINE&&g.as||g.s)}</span></span><span class="st">${prog.done[i]?"✅":"▶️"}</span></button>`).join("")}
@@ -293,7 +293,7 @@ function showFinal(){
   const n = prog.done.filter(Boolean).length;
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button><span class="who">Final: Math Lock</span></div>
   <div class="card"><div class="eq">f(x) = E·x⁴ + A·x³ + B·x² + C·x + ${S.D}</div>
-  <p class="tip" style="text-align:center">Find <b>f′(k)</b> (the derivative of f at x = k), then subtract <b>F</b>. Your answer is your present number!</p>
+  <p class="tip" style="text-align:center">Find <b>f′(k)</b> (the derivative of f at x = k), then subtract <b>F</b>. Your answer is your Gift Swap turn number!</p>
   <div class="chips">${chips}</div>
   <details><summary>Need a derivative refresher?</summary><p>Each power drops down and shrinks by one: x⁴ → 4x³, x³ → 3x², x² → 2x, x → 1. A plain number disappears (becomes 0). Numbers in front stay in front.<br><br>So f′(x) = 4E·x³ + 3A·x² + 2B·x + C. Put x = k, then subtract F.</p></details>
   <input id="ans" type="number" inputmode="numeric" placeholder="Your answer">
@@ -321,7 +321,7 @@ function showGift(){
   if (giftOpen(me)) return showPresent(false);
   T.stop();
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
-  <div class="card"><h2>🔒 Your gift number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Wolf Games)</p><p>🔐 Solve the Math Lock</p></div>
+  <div class="card"><h2>🔒 Your Gift Swap turn number is locked</h2><p>It opens as soon as you do <b>one</b> of these:</p><p>🐺 Play a Werewolf game to the end (the host runs it in Wolf Games)</p><p>🔐 Solve the Math Lock</p></div>
   <button class="btn full" id="g1">🐺 Go to Wolf Games</button><button class="btn alt full" id="g2" style="margin-top:10px">🔐 Go to the Math Lock</button></div>`;
   $("#bk").onclick = showHub; $("#g1").onclick = () => wolfOpen(showHub); $("#g2").onclick = showFinal;
 }
@@ -330,8 +330,8 @@ function showPresent(fresh, back){
   T.stop();
   const txt = CONFIG.presents[me] || (notAtt(me) ? CONFIG.notAttendText : CONFIG.defaultPresent);
   app.innerHTML = `<div class="fade"><div class="top"><button class="back" id="bk">← Quest</button></div>
-  <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>Your present number is</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
-  <p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>
+  <div class="card clue"><h2>${notAtt(me) ? "🎁 Hello" : "🎁 Gift unlocked"}, ${esc(me)}!</h2><p>${notAtt(me) ? "Your present number is" : "Your Gift Swap turn number is"}</p><div class="code">${S.answer}</div><p><b>${esc(txt)}</b></p></div>
+  ${notAtt(me) ? `<p class="tip" style="text-align:center">Show this screen to the organiser. 🏆</p>` : ""}
   ${notAtt(me) ? "" : `<button class="btn full" id="swp" style="margin-bottom:10px">🔄 Go to the Gift Swap</button>`}<button class="btn ${notAtt(me) ? "" : "alt "}full" id="lvb">🐺 Join the Wolf Games</button></div>`;
   $("#bk").onclick = back || (notAtt(me) ? showAccounts : showHub); $("#lvb").onclick = () => wolfOpen(() => showPresent(false)); const sp = $("#swp"); if (sp) sp.onclick = () => showSwap(false, () => showPresent(false, back));
   if (fresh) confetti(60);
@@ -1069,8 +1069,8 @@ function swMove(g, p, a, arg){
   const nm = i => CONFIG.names[i], n = JSON.parse(JSON.stringify({ ...g, hist:[] }));
   n.hist = [...(g.hist || []).slice(-9), { ...g, hist:[] }];
   if (a === "open") {
-    const d = String(arg || "").trim().slice(0, 40) || "Gift " + (g.gifts.length + 1);
-    n.gifts.push({ id:g.gifts.length, d, h:cur, s:0 }); n.last = "🎁 " + nm(cur) + " opened a new gift: " + d;
+    const d = "Gift " + (g.gifts.length + 1);   // gifts are not named, just numbered in the order they are opened
+    n.gifts.push({ id:g.gifts.length, d, h:cur, s:0 }); n.last = "🎁 " + nm(cur) + " opened a gift (" + d + ")";
     n.k = g.k + 1;   // opening a new gift ends the turn (also after a chain of steals); the next number goes
     n.cur = -1; n.blk = -1; if (n.k >= n.order.length) n.done = true;
   } else if (a === "steal") {
@@ -1093,7 +1093,8 @@ function showSwap(adm, back){
   $("#bk").onclick = back || showHub;
   if (OFFLINE) return needNet($("#swb"));
   listen(DB.collection("swap"), snap => { const d = snap.docs.find(x => x.id === "g"), g = d && d.data() && d.data().order ? d.data() : null; const s = JSON.stringify(g);
-    if (s === sig) return; sig = s; SWG = g; drawSwap(); }, adm ? 1500 : 2500);
+    if (s === sig) return; sig = s; const was = SWG && swCur(SWG); SWG = g; drawSwap();
+    const ME = me ? CONFIG.names.indexOf(me) : -1; if (g && !g.done && ME >= 0 && swCur(g) === ME && was !== ME && !SWADM) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} confetti(20, ["🎁","👉","✨"]); } }, adm ? 1500 : 2500);
 }
 function drawSwap(msg){
   const el = $("#swb"); if (!el) return;
@@ -1105,26 +1106,26 @@ function drawSwap(msg){
   else if (mine) {
     const robbed = g.cur >= 0;
     h += `<div class="card clue"><h2>👉 It's YOUR turn${robbed ? " again" : ""}, ${esc(me)}!</h2>`
-      + (robbed && g.gifts[g.blk] ? `<p>😱 ${nm(g.gifts[g.blk].h)} stole your <b>${esc(g.gifts[g.blk].d)}</b>!</p>` : "")
+      + (robbed && g.gifts[g.blk] ? `<p>😱 ${nm(g.gifts[g.blk].h)} stole your gift (<b>${esc(g.gifts[g.blk].d)}</b>)!</p>` : "")
       + `<p><b>Do ONE of these:</b></p>`
-      + `<p>🎁 <b>Open a new gift</b>: go to the gift table, pick any wrapped gift (${wrapped} left), unwrap it in front of everyone, then type what it is below and tap "I opened it".</p>`
-      + (g.gifts.some(x => swCanSteal(g, x)) ? `<p>🔄 <b>Steal an opened gift</b>: tap <b>Steal</b> on a gift in the list below. That person then takes a turn: they open a new gift or steal a different one.</p>` : `<p>🔄 No opened gift can be stolen right now, so open a new one.</p>`)
-      + `<p class="tip">Rules: a gift can be stolen at most ${SW_MAX} times, then it's locked 🔒 with its owner. ${robbed ? "You can't steal back the gift that was just taken from you." : "Nobody can steal back a gift straight away."}</p></div>`;
+      + `<p>🎁 <b>Open the gift</b>: take any wrapped gift from the table (${wrapped} left), open it in front of everyone, then tap "Open the gift" below.</p>`
+      + (g.gifts.some(x => swCanSteal(g, x)) ? `<p>🔄 <b>Steal a gift</b>: tap <b>Steal</b> on an opened gift in the list below. You can steal a gift up to ${SW_MAX} times. That person then takes a turn: they open a new gift or steal a different one.</p>` : `<p>🔄 No opened gift can be stolen right now, so open a new one.</p>`)
+      + `<p class="tip">Rules: each gift can be stolen up to ${SW_MAX} times, then it's locked 🔒 with its owner. ${robbed ? "You can't steal back the gift that was just taken from you." : "Nobody can steal back a gift straight away."}</p></div>`;
   } else {
     h += `<div class="card"><h2>🎁 Gift Swap</h2><p>Turn ${Math.min(g.k + 1, N)} of ${N} · ${opened} opened · ${wrapped} still wrapped</p><p><b>${g.gifts.length || g.k ? "Now: " : "First up: "}${nm(cur)}${g.cur >= 0 ? " (was just stolen from, goes again)" : ""}</b></p>`
       + (g.last ? `<p>${esc(g.last)}</p>` : "")
       + (ME >= 0 && !SWADM ? (pos < 0 ? `<p class="tip">You're not playing in the swap.</p>` : swHas(g, ME) ? `<p class="tip">You have: <b>${esc(swHas(g, ME).d)}</b>. Someone might steal it! If they do, your phone will tell you it's your turn.</p>` : pos < g.k ? "" : giftOpen(me) ? `<p class="tip">Your turn number is <b>#${myTurnNo}</b>. Keep this screen open: it will tell you when it's your turn.</p>` : `<p class="tip">Your turn comes when your gift number is called. Unlock your gift number (Werewolf or Math Lock) to see it. Keep this screen open!</p>`) : "")
-      + `<details><summary>How it works</summary><p>Everyone brought one wrapped gift. We go in gift-number order, #1 first. On your turn you either 🎁 open a new wrapped gift, or 🔄 steal an opened gift from someone. Whoever loses a gift goes again straight away (open a new one or steal a different one). Each gift can be stolen at most ${SW_MAX} times, then it's locked 🔒. It ends when everyone has a gift.</p></details></div>`;
+      + `<details><summary>How it works</summary><p>Everyone brought one wrapped gift. We go in gift-number order, #1 first. On your turn you either 🎁 open a wrapped gift, or 🔄 steal an opened gift from someone. Whoever loses a gift goes again straight away (open a new one or steal a different one). Each gift can be stolen up to ${SW_MAX} times, then it's locked 🔒. It ends when everyone has a gift.</p></details></div>`;
   }
   if (SWADM && !g.done) h += `<div class="card" style="background:#ffe9a8"><p><b>🛠 Host:</b> you can play this turn for <b>${nm(cur)}</b> if their phone is not with them.</p></div>`;
-  if (act) h += `<div class="card"><h2>🎁 Open a new gift</h2><input id="swd" type="text" maxlength="40" placeholder="What is it? e.g. Coffee mug" style="text-align:left"><button class="btn full" id="swo">I opened it 🎁</button></div>`;
+  if (act) h += `<div class="card"><button class="btn full" id="swo">🎁 Open the gift</button></div>`;
   h += `<div class="card"><h2>Opened gifts (${opened})</h2>${opened ? g.gifts.map(x => { const lock = x.s >= SW_MAX, can = act && swCanSteal(g, x);
     return `<div class="arow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:2px dashed #ddd;${x.h === ME ? "background:#d6fff2" : ""}"><span style="text-align:left"><b>${esc(x.d)}</b><br><small>with ${nm(x.h)}${x.h === ME ? " (you)" : ""} · ${lock ? "🔒 locked, stays here" : "stolen " + x.s + "/" + SW_MAX}${x.id === g.blk && !g.done ? " · just stolen, can't go straight back" : ""}</small></span>${can ? `<button class="btn alt sws" data-i="${x.id}" style="padding:8px 14px;min-height:0">Steal 🔄</button>` : ""}</div>`; }).join("") : `<p class="tip">No gifts opened yet. ${nm(g.order[0])} goes first.</p>`}</div>`;
   if (SWADM) h += `<div class="card"><h2>Turn order</h2><p class="tip">${g.order.map((i, k) => (k === g.k && !g.done ? "👉 " : "") + "#" + (k + 1) + " " + nm(i)).join("<br>")}</p>`
     + `<button class="btn alt full" id="swu" ${(g.hist || []).length ? "" : "disabled"}>↩️ Undo last move</button><button class="btn alt full" id="swr" style="margin-top:10px">🔄 Restart the gift swap</button></div>`;
   el.innerHTML = h;
   const run = async f => { try { SWG = await f(); drawSwap(); } catch (e) { drawSwap("⚠️ " + (e.message || e)); } };
-  const o = $("#swo"); if (o) o.onclick = () => { const d = $("#swd").value; if (!d.trim() && !confirm("Open a gift without saying what it is?")) return; run(() => swDo(who, "open", d)).then(() => { if (mine) confetti(30); }); };
+  const o = $("#swo"); if (o) o.onclick = () => run(() => swDo(who, "open")).then(() => { if (mine) confetti(30); });
   el.querySelectorAll(".sws").forEach(b => b.onclick = () => { const x = g.gifts.find(y => y.id === +b.dataset.i); if (confirm("Steal " + x.d + " from " + CONFIG.names[x.h] + "?")) run(() => swDo(who, "steal", x.id)); });
   const u = $("#swu"); if (u) u.onclick = () => run(async () => { const s = await swRef().get(), c = s.exists ? s.data() : null; if (!c || !(c.hist || []).length) throw new Error("Nothing to undo."); const hist = c.hist.slice(), p = hist.pop(); const n = { ...p, hist }; await swRef().set(n); return n; });
   const r = $("#swr"); if (r) r.onclick = () => { if (confirm("Restart the gift swap from turn #1? All moves are cleared.")) run(async () => { await swRef().set({ reset:Date.now() }); return null; }); };
@@ -1173,7 +1174,7 @@ function botTick(){
   const C = PX.col, ME = me ? CONFIG.names.indexOf(me) : -1, N = CONFIG.names.length;
   const sg = C.swap.g && C.swap.g.order ? C.swap.g : $("#swb") ? swNew() : null, sc = sg ? swCur(sg) : -1;   // gift swap: bots take their turn after a short think
   if (sg && !sg.done && sc !== ME && pxChance(.35)) { const st = sg.gifts.filter(x => swCanSteal(sg, x));
-    try { C.swap.g = st.length && pxChance(.45) ? swMove(sg, sc, "steal", pxPick(st).id) : swMove(sg, sc, "open", pxPick(["Coffee mug","Scented candle","Chocolate box","Desk plant","Bluetooth speaker","Board game","Cosy socks","Power bank","Tea set","Puzzle","Notebook set","Water bottle","Phone stand","Mini fan","Hand cream","Snack hamper"])); } catch (e) {} }
+    try { C.swap.g = st.length && pxChance(.45) ? swMove(sg, sc, "steal", pxPick(st).id) : swMove(sg, sc, "open"); } catch (e) {} }
   Object.values(C.ttt).forEach(m => { const bt = m.turn; if (m.status !== "play" || bt === ME || !pxChance(.6)) return;
     const sym = m.x === bt ? "X" : "O", view = sym === "O" ? m.board : m.board.replace(/[XO]/g, c => c === "X" ? "O" : "X");
     const free = [...m.board].map((c, i) => c === "_" ? i : -1).filter(i => i >= 0), k = pxChance(.35) ? pxPick(free) : tttBot(view);
