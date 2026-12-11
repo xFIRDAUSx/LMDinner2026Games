@@ -82,6 +82,12 @@ module.exports = async (req, res) => {
       res.setHeader("Cache-Control", "no-store"); res.setHeader("Vercel-CDN-Cache-Control", "max-age=1"); return res.status(200).json({ v });
     }
     if (p[1] === "wolf") return await wolf(p[2], req, pinOk, send);
+    if (p[1] === "reset" && req.method === "POST") {   // admin: wipe every game, player and gift record for a fresh start; keeps the guest list and gift numbers (cfg "state")
+      if (!pinOk) return send(403, { error: "wrong pin" });
+      await pipe([["DEL", "lm:rps", "lm:wins", "lm:taps", "lm:ttt", WK, TK], ["HDEL", "lm:cfg", "ping", "wfdone"], ["HSET", "lm:cfg", "live", JSON.stringify({ mode: "none" })],
+        ...COLS.map(bump), bump("wolf")]);
+      return send(200, { ok: true });
+    }
     if (!COLS.includes(p[2])) return send(404, { error: "not found" });
     const key = "lm:" + p[2];
     if (req.method === "DELETE" && p[1] === "col") { if (!pinOk) return send(403, { error: "wrong pin" }); await pipe([["DEL", key], bump(p[2])]); return send(200, { ok: true }); }
