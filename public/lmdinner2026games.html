@@ -264,7 +264,8 @@ function showHub(){
   app.querySelectorAll(".gcard[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i; prog.done[i] ? showClue(i, false) : startGame(i); });
   $("#fin").onclick = () => prog.solved ? showPresent(false) : showFinal();
   $("#fin").insertAdjacentHTML("afterend", `<button class="gcard" id="lvb"><span class="ic" style="background:var(--pink)">🐺</span><span><b>Wolf Games</b><span class="s">Group games run by the host (online)</span></span><span class="st">▶️</span></button>`); $("#lvb").onclick = () => wolfOpen(showHub);
-  if (PRACTICE) { $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
+  if (PRACTICE) { $("#swp").querySelector(".s").textContent = "Practice with 17 bots. You go 3rd, and bots may steal your gift!";
+    $("#lvb").insertAdjacentHTML("beforebegin", `<button class="gcard" id="bwb"><span class="ic" style="background:var(--sky)">🐺</span><span><b>Quick Werewolf with 4 bots</b><span class="s">5 players, 1 werewolf, runs by itself. Your role is random!</span></span><span class="st">▶️</span></button>`); $("#bwb").onclick = startBotWolf;
     $("#bwb").insertAdjacentHTML("afterend", `<button class="gcard" id="bwh"><span class="ic" style="background:var(--sun)">🛠</span><span><b>Moderate Werewolf with 17 bots</b><span class="s">Like the real night: you run it, 17 bots play</span></span><span class="st">▶️</span></button>`); $("#bwh").onclick = startHostWolf; }
 }
 
@@ -1058,7 +1059,8 @@ function lvAdmin(L, B){
    No host needed: the game starts when #1 opens the first gift. Admin can act for anyone, undo or restart. */
 const SW_MAX = 3;
 const swOrder = () => CONFIG.names.filter(n => !notAtt(n)).map(n => [CONFIG.names.indexOf(n), secrets(n).answer]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-const swNew = () => ({ gid:Date.now().toString(36), order:swOrder(), k:0, cur:-1, gifts:[], blk:-1, last:"", done:false, hist:[] });
+const swPxOrder = () => { const o = swOrder().filter(i => i !== 0); o.splice(2, 0, 0); return o; };   // practice: You go 3rd
+const swNew = () => ({ gid:Date.now().toString(36), order:PRACTICE ? swPxOrder() : swOrder(), k:0, cur:-1, gifts:[], blk:-1, last:"", done:false, hist:[] });
 const swCur = g => g.cur >= 0 ? g.cur : g.order[g.k];
 const swHas = (g, p) => g.gifts.find(x => x.h === p);
 const swCanSteal = (g, x) => !g.done && x.h !== swCur(g) && x.s < SW_MAX && x.id !== g.blk;
@@ -1102,7 +1104,7 @@ function drawSwap(msg){
   const mine = ME === cur, act = !g.done && (mine || SWADM), who = SWADM && !mine ? cur : ME, opened = g.gifts.length, wrapped = N - opened;
   const pos = g.order.indexOf(ME), myTurnNo = pos + 1;
   let h = msg ? `<div class="card" style="font-weight:800">${esc(msg)}</div>` : "";
-  if (g.done) h += `<div class="card clue"><h2>🎉 The gift swap is finished!</h2><p>Everyone has a gift. Enjoy! The list below shows who goes home with what.</p></div>`;
+  if (g.done) h += `<div class="card clue"><h2>🎉 The gift swap is finished!</h2><p>Everyone has a gift. Enjoy! The list below shows who goes home with what.</p>${PRACTICE ? `<button class="btn full" id="swagain">🔄 Play the practice swap again</button>` : ""}</div>`;
   else if (mine) {
     const robbed = g.cur >= 0;
     h += `<div class="card clue"><h2>👉 It's YOUR turn${robbed ? " again" : ""}, ${esc(me)}!</h2>`
@@ -1114,7 +1116,7 @@ function drawSwap(msg){
   } else {
     h += `<div class="card"><h2>🎁 Gift Swap</h2><p>Turn ${Math.min(g.k + 1, N)} of ${N} · ${opened} opened · ${wrapped} still wrapped</p><p><b>${g.gifts.length || g.k ? "Now: " : "First up: "}${nm(cur)}${g.cur >= 0 ? " (was just stolen from, goes again)" : ""}</b></p>`
       + (g.last ? `<p>${esc(g.last)}</p>` : "")
-      + (ME >= 0 && !SWADM ? (pos < 0 ? `<p class="tip">You're not playing in the swap.</p>` : swHas(g, ME) ? `<p class="tip">You have: <b>${esc(swHas(g, ME).d)}</b>. Someone might steal it! If they do, your phone will tell you it's your turn.</p>` : pos < g.k ? "" : giftOpen(me) ? `<p class="tip">Your turn number is <b>#${myTurnNo}</b>. Keep this screen open: it will tell you when it's your turn.</p>` : `<p class="tip">Your turn comes when your gift number is called. Unlock your gift number (Werewolf or Math Lock) to see it. Keep this screen open!</p>`) : "")
+      + (ME >= 0 && !SWADM ? (pos < 0 ? `<p class="tip">You're not playing in the swap.</p>` : swHas(g, ME) ? `<p class="tip">You have: <b>${esc(swHas(g, ME).d)}</b>. Someone might steal it! If they do, your phone will tell you it's your turn.</p>` : pos < g.k ? "" : giftOpen(me) || PRACTICE ? `<p class="tip">Your turn number is <b>#${myTurnNo}</b>. Keep this screen open: it will tell you when it's your turn.</p>` : `<p class="tip">Your turn comes when your gift number is called. Unlock your gift number (Werewolf or Math Lock) to see it. Keep this screen open!</p>`) : "")
       + `<details><summary>How it works</summary><p>Everyone brought one wrapped gift. We go in gift-number order, #1 first. On your turn you either 🎁 open a wrapped gift, or 🔄 steal an opened gift from someone. Whoever loses a gift goes again straight away (open a new one or steal a different one). Each gift can be stolen up to ${SW_MAX} times, then it's locked 🔒. It ends when everyone has a gift.</p></details></div>`;
   }
   if (SWADM && !g.done) h += `<div class="card" style="background:#ffe9a8"><p><b>🛠 Host:</b> you can play this turn for <b>${nm(cur)}</b> if their phone is not with them.</p></div>`;
@@ -1127,6 +1129,7 @@ function drawSwap(msg){
   const run = async f => { try { SWG = await f(); drawSwap(); } catch (e) { drawSwap("⚠️ " + (e.message || e)); } };
   const o = $("#swo"); if (o) o.onclick = () => run(() => swDo(who, "open")).then(() => { if (mine) confetti(30); });
   el.querySelectorAll(".sws").forEach(b => b.onclick = () => { const x = g.gifts.find(y => y.id === +b.dataset.i); if (confirm("Steal " + x.d + " from " + CONFIG.names[x.h] + "?")) run(() => swDo(who, "steal", x.id)); });
+  const ag = $("#swagain"); if (ag) ag.onclick = () => { delete PX.col.swap.g; SWG = null; drawSwap(); };
   const u = $("#swu"); if (u) u.onclick = () => run(async () => { const s = await swRef().get(), c = s.exists ? s.data() : null; if (!c || !(c.hist || []).length) throw new Error("Nothing to undo."); const hist = c.hist.slice(), p = hist.pop(); const n = { ...p, hist }; await swRef().set(n); return n; });
   const r = $("#swr"); if (r) r.onclick = () => { if (confirm("Restart the gift swap from turn #1? All moves are cleared.")) run(async () => { await swRef().set({ reset:Date.now() }); return null; }); };
 }
@@ -1173,8 +1176,8 @@ function pxAct(p, t){
 function botTick(){
   const C = PX.col, ME = me ? CONFIG.names.indexOf(me) : -1, N = CONFIG.names.length;
   const sg = C.swap.g && C.swap.g.order ? C.swap.g : $("#swb") ? swNew() : null, sc = sg ? swCur(sg) : -1;   // gift swap: bots take their turn after a short think
-  if (sg && !sg.done && sc !== ME && pxChance(.35)) { const st = sg.gifts.filter(x => swCanSteal(sg, x));
-    try { C.swap.g = st.length && pxChance(.45) ? swMove(sg, sc, "steal", pxPick(st).id) : swMove(sg, sc, "open"); } catch (e) {} }
+  if (sg && !sg.done && sc !== ME && pxChance(.22)) { const st = sg.gifts.filter(x => swCanSteal(sg, x)), yours = st.filter(x => x.h === ME);
+    try { C.swap.g = yours.length && pxChance(.15) ? swMove(sg, sc, "steal", yours[0].id) : st.length && pxChance(.4) ? swMove(sg, sc, "steal", pxPick(st).id) : swMove(sg, sc, "open"); } catch (e) {} }
   Object.values(C.ttt).forEach(m => { const bt = m.turn; if (m.status !== "play" || bt === ME || !pxChance(.6)) return;
     const sym = m.x === bt ? "X" : "O", view = sym === "O" ? m.board : m.board.replace(/[XO]/g, c => c === "X" ? "O" : "X");
     const free = [...m.board].map((c, i) => c === "_" ? i : -1).filter(i => i >= 0), k = pxChance(.35) ? pxPick(free) : tttBot(view);
@@ -1239,7 +1242,7 @@ if (location.protocol.startsWith("http") && /\.html$/.test(location.pathname)) h
 history.replaceState({ s:0 }, ""); history.pushState({ s:1 }, "");
 addEventListener("popstate", () => { const b = $("#bk"); if (b) { b.click(); history.pushState({ s:1 }, ""); } });   // phone back button = on-screen back button
 (async () => {
-  if (new URLSearchParams(location.search).has("practice")) { await startPractice(); const q = new URLSearchParams(location.search); if (q.has("wolf")) startBotWolf(); else if (q.has("host")) startHostWolf(); return; }
+  if (new URLSearchParams(location.search).has("practice")) { await startPractice(); const q = new URLSearchParams(location.search); if (q.has("swap")) showSwap(false, showHub); else if (q.has("wolf")) startBotWolf(); else if (q.has("host")) startHostWolf(); return; }
   await Promise.race([loadCfg(), new Promise(r => setTimeout(r, 2500))]); showAccounts();
   const i = parseInt(new URLSearchParams(location.search).get("p"), 10) - 1; if (i >= 0 && i < CONFIG.names.length) pick(i);
 })();
