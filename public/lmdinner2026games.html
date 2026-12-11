@@ -814,19 +814,22 @@ function wfScript(L, R, acts){
   return h ? `<div class="card" style="background:#fff;margin-top:12px"><h2>🎙 Moderator: read aloud</h2>${h}</div>` : "";
 }
 // Lobby presence: each phone with Wolf Games open checks in every ~12 s (a small "taps" entry with a time).
-// A player stays "In" until they have been away for 10 minutes (no new check-in), timed by THIS phone's clock, so clocks
-// that are off between phones don't matter. Old entries from closed tabs drop out on their own.
-const SEEN = {}, WF_AWAY = 600000;   // 10 minutes away = ❌ not in
-const wfHere = k => { const v = LV.taps[k]; if (!v || !v.t || Math.abs(Date.now() - v.t) > WF_AWAY + 60000) return false;
-  const s = SEEN[k]; if (!s || s[0] !== v.t) SEEN[k] = [v.t, Date.now()]; return Date.now() - SEEN[k][1] < WF_AWAY; };
+// Once a guest has checked in for this game they count as joined (✅ In) and get a role when the host deals.
+// If no new check-in arrives for 3 minutes they show as 💤 Away (still joined). ❌ Not yet = never checked in.
+// Away is timed by THIS phone's clock, so clocks that are off between phones don't matter much.
+const SEEN = {}, WF_AWAY = 180000;   // 3 minutes without a check-in = 💤 away
+const wfHere = k => { const v = LV.taps[k]; return !!(v && v.t); };
+const wfAway = k => { const v = LV.taps[k]; if (!v || !v.t) return false;
+  const s = SEEN[k]; if (!s || s[0] !== v.t) SEEN[k] = [v.t, Math.min(Date.now(), v.t + 60000)]; return Date.now() - SEEN[k][1] >= WF_AWAY; };
 const wfJoined = L => (L.pl || []).filter(i => wfHere("j" + L.gid + "_" + i));
 let WBEAT = 0;
 function wfBeat(){ const L = LV.cfg.live || {}, ME = me ? CONFIG.names.indexOf(me) : -1;
   if (L.mode !== "wolf" || L.ph !== "lobby" || ME < 0 || ME === wfMod(L) || !(L.pl || []).includes(ME) || document.hidden || Date.now() - WBEAT < 12000) return;
   WBEAT = Date.now(); const k = "j" + L.gid + "_" + ME, d = { t:Date.now() }; LV.taps[k] = d; DB.doc("taps/" + k).set(d).catch(() => { WBEAT = 0; }); }
 // lobby list: one row per invited guest, ✅ in the lobby, ❌ not yet
-const wfLobbyList = L => { const jn = wfJoined(L), wait = (L.pl || []).filter(i => !jn.includes(i));
-  return `<div style="border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;margin-top:8px">${[...jn, ...wait].map((i, k) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;${k ? "border-top:2px dashed #ddd;" : ""}${jn.includes(i) ? "" : "opacity:.6"}"><span style="font-size:1.2rem">${jn.includes(i) ? "✅" : "❌"}</span><span style="font-weight:700">${esc(CONFIG.names[i])}</span><span style="margin-left:auto;font-size:.8rem;font-weight:700;color:${jn.includes(i) ? "#087a5a" : "#c4134f"}">${jn.includes(i) ? "In" : "Not yet"}</span></div>`).join("")}</div>`; };
+const wfLobbyList = L => { const jn = wfJoined(L), aw = jn.filter(i => wfAway("j" + L.gid + "_" + i)), on = jn.filter(i => !aw.includes(i)), wait = (L.pl || []).filter(i => !jn.includes(i));
+  const st = i => on.includes(i) ? ["✅", "In", "#087a5a", ""] : aw.includes(i) ? ["💤", "Away", "#b36b00", "opacity:.8"] : ["❌", "Not yet", "#c4134f", "opacity:.6"];
+  return `<div style="border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;margin-top:8px">${[...on, ...aw, ...wait].map((i, k) => { const [ic, tx, col, op] = st(i); return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;${k ? "border-top:2px dashed #ddd;" : ""}${op}"><span style="font-size:1.2rem">${ic}</span><span style="font-weight:700">${esc(CONFIG.names[i])}</span><span style="margin-left:auto;font-size:.8rem;font-weight:700;color:${col}">${tx}</span></div>`; }).join("")}</div>${aw.length ? `<p class="tip" style="margin-top:6px">💤 Away = joined but no sign of their phone for 3+ minutes. They still get a role.</p>` : ""}`; };
 const wfLeft = L => L.end && (L.ph === "night" || L.ph === "day") ? Math.max(0, Math.ceil((L.end - Date.now()) / 1000)) : -1;
 /* LIVE-PURE-END */
 let LV = { cfg:{}, taps:{}, wolf:null }, LVSIG = "", LADM = false, MYROLE = null, WLOAD = "";
@@ -916,7 +919,7 @@ function lvWolf(L, ME, B){
   if (!pl.includes(ME)) return h + live + (pl.length ? `<div class="card"><p>👀 You are watching this game.</p></div>` : "");
   if (ph === "lobby") {
     const k = "j" + L.gid + "_" + ME, jn = wfJoined(L);
-    if (!wfHere(k)) { WBEAT = 0; wfBeat(); }
+    if (!wfHere(k) || wfAway(k)) { WBEAT = 0; wfBeat(); }
     return h + `<div class="card"><h2>✅ You are in the lobby</h2><p>The game starts when the host is ready. Keep this screen open!</p><p class="tip">👥 ${jn.length} of ${pl.length} in</p>${wfLobbyList(L)}</div>`;
   }
   if (ph === "over") {
