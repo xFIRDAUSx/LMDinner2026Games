@@ -370,7 +370,9 @@ function showAdmin(note = "", bad = false){
   <div id="rpc" style="display:none;margin-top:10px"><p class="tip"><b>Everyone starts again from game 1. Are you sure?</b></p><button class="btn full" id="rpy">Yes, reset everyone</button><button class="btn alt full" id="rpn" style="margin-top:8px">Cancel</button></div>
   <button class="btn alt full" id="rg" style="margin-top:12px">🔄 Reset all games</button>
   <div id="rgc" style="display:none;margin-top:10px"><p class="tip"><b>Stops the Werewolf game and clears all game boards and votes, so a fresh game can start. Gift numbers, unlocked gifts and clues are kept. Sure?</b></p><button class="btn full" id="rgy">Yes, reset all games</button><button class="btn alt full" id="rgn" style="margin-top:8px">Cancel</button></div>
-  <button class="btn alt full" id="ck" style="margin-top:12px">🔧 Check connection</button></div>
+  <button class="btn alt full" id="ck" style="margin-top:12px">🔧 Check connection</button>
+  <button class="btn full" id="ra" style="margin-top:12px;background:#ff6b6b">🧨 Reset ALL data (fresh start)</button>
+  <div id="rac" style="display:none;margin-top:10px"><p class="tip"><b>Wipes EVERYTHING played so far: Werewolf games, lobby check-ins, Tic Tac Toe, Rock Paper Scissors, gift exchange and unlocked gifts. Every phone starts again from game 1. Only the attending list and gift numbers are kept. Use this before the dinner to clear test data. Sure?</b></p><button class="btn full" id="ray" style="background:#ff6b6b">Yes, wipe all data</button><button class="btn alt full" id="ran" style="margin-top:8px">Cancel</button></div></div>
   <details class="card"><summary><b>More tools</b></summary><p class="tip" style="margin-top:10px">For one person:</p>
   <select id="hp" style="${fld}">${CONFIG.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
   <button class="btn full" id="ho" style="margin-bottom:10px">Open as this player</button>
@@ -398,6 +400,11 @@ function showAdmin(note = "", bad = false){
       for (const c of ["taps", "ttt", "rps"]) await jf("api/col/" + c + pq, { method:"DELETE" });
       await jf("api/wolf/unlock" + pq, { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
       showAdmin("✅ All games reset. Gifts and clues are kept."); } catch (e) { say(explain(e), true); } };
+  ask("#ra", "#rac"); unask("#ra", "#rac", "#ran");
+  $("#ray").onclick = async () => { if (OFFLINE) return say(explain(), true);
+    try { await jf("api/reset?pin=" + encodeURIComponent(CONFIG.adminPin), { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" }); WDONE = null; }
+    catch (e) { return say(explain(e), true); }
+    run(st => { st.ep = Date.now(); }, "✅ All data wiped. Every phone starts fresh the next time it opens the game. Attending list and gift numbers are kept."); };
   ask("#sh", "#shc"); unask("#sh", "#shc", "#shn"); ask("#rp", "#rpc"); unask("#rp", "#rpc", "#rpn");
   $("#shy").onclick = () => run(st => { const att = shuffle(CONFIG.names.filter(x => !st.na.includes(x))), non = shuffle(CONFIG.names.filter(x => st.na.includes(x)));
     const a = shuffle(att.map((_, i) => i + 1)), b = shuffle(non.map((_, i) => att.length + i + 1)); att.forEach((x, i) => st.nums[x] = a[i]); non.forEach((x, i) => st.nums[x] = b[i]); }, "✅ Done! Everyone has a NEW random number. Check the list below.");
@@ -1029,6 +1036,7 @@ async function mockApi(u, o){
   o = o || {}; await new Promise(r => setTimeout(r, 40));
   const p = new URL(u, "http://x/").pathname.split("/").filter(Boolean), m = o.method || "GET", b = o.body ? JSON.parse(o.body) : {}, cl = x => JSON.parse(JSON.stringify(x));
   if (p[1] === "wolf") return cl(pxWolf(p[2], b));
+  if (p[1] === "reset") { const st = PX.col.cfg.state; Object.keys(PX.col).forEach(k => PX.col[k] = {}); if (st) PX.col.cfg.state = st; PX.col.cfg.live = { mode:"none" }; PX.wolf = null; PX.wacts = {}; return { ok:true }; }
   if (p[1] === "ver") { const t = Date.now(), v = {}; Object.keys(PX.col).forEach(k => v[k] = t); return { v }; }   // bots change things all the time, so always re-read
   const c = PX.col[p[2]]; if (!c) throw new Error("404 not found");
   if (p[1] === "col") { if (m === "DELETE") { PX.col[p[2]] = {}; return { ok:true }; } return { docs: Object.keys(c).map(id => ({ id, data: cl(c[id]) })) }; }
