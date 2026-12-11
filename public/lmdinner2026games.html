@@ -729,8 +729,9 @@ function wfNight(L, R, acts){
   const dead = (L.dead || []).slice(); let msg;
   const how = { ...(L.how || {}) };
   if (victim >= 0 && !saved.includes(victim)) { dead.push(victim); how[victim] = "wolf"; msg = "🌅 Morning! " + CONFIG.names[victim] + " was found dead in the night…"; }
-  else msg = victim >= 0 ? "🌅 Morning! Someone was attacked but the Doctor saved them. Nobody died!" : "🌅 Morning! The night was quiet. Nobody died.";
-  const n = { ...L, dead, how, ph:"day", msg, tally:null, nend:0 }, w = wfWinner(n, R); if (w) wfEnd(n, w, R); return n;
+  else msg = "🌅 Morning! Nobody died last night.";   // same words whether the Doctor saved someone or not, so the Doctor stays secret
+  const nv = dead.length > (L.dead || []).length ? victim : -1;
+  const n = { ...L, dead, how, ph:"day", msg, tally:null, nend:0, nv }, w = wfWinner(n, R); if (w) wfEnd(n, w, R); return n;
 }
 // open voting: each name with how many votes and who voted for them, most votes first
 const wfBoard = acts => { const c = {}; acts.forEach(([i, t]) => (c[t] = c[t] || []).push(i));
@@ -765,27 +766,48 @@ const ROLEHOW = {
   S:"Each night, tap one person to find out if they are a werewolf. Use what you learn to guide the village by day, but be careful: the wolves will hunt you if they guess who you are.",
   D:"Each night, tap one person to protect. If the wolves pick them, they survive. You may protect yourself.",
   V:"You have no night power: just close your eyes at night. By day, listen, discuss and vote out who you think is a werewolf. The village wins when every werewolf is out." };
-// what the moderator reads out at each step
+// what the moderator reads out at each step, with the real names filled in
 function wfScript(L, R, acts){
-  const has = c => R && (L.pl || []).some(i => R[i] === c && wfAlive(L, i)), cnt = c => (L.pl || []).filter(i => R && R[i] === c).length, q = t => `<p style="margin:6px 0">🗣️ “${t}”</p>`, note = t => `<p class="tip" style="margin:6px 0;font-weight:400">👉 ${t}</p>`;
+  const nm = i => esc(CONFIG.names[i]), role = i => R && R[i] ? LROLE[R[i]].replace(/^\S+\s/, "") : "",
+    cnt = c => (L.pl || []).filter(i => R && R[i] === c).length,
+    q = t => `<p style="margin:6px 0">🗣️ “${t}”</p>`, note = t => `<p class="tip" style="margin:6px 0;font-weight:400">👉 ${t}</p>`,
+    sec = t => `<p style="margin:12px 0 2px;font-weight:900;text-transform:uppercase;font-size:.8rem;letter-spacing:.05em">${t}</p>`;
+  // who the wolves got last night (-1 = nobody). Older games without L.nv fall back to the news line.
+  const nightVictim = () => L.nv != null ? L.nv : (() => { const d = L.dead || [], i = d[d.length - 1]; return i != null && (L.how || {})[i] === "wolf" && /found dead/.test(L.msg || "") ? i : -1; })();
+  const morning = () => { const v = nightVictim();
+    return v >= 0 ? q(`Good morning, village. Sadly, last night the werewolves got <b>${nm(v)}</b>. ${nm(v)}, you're out. Please stay quiet and give no hints.`)
+      : q("Good morning, village. Last night, <b>nobody died</b>. Someone was lucky!") + note("Never say the Doctor saved someone. Just say nobody died, so the Doctor stays secret."); };
+  const voteOut = () => L.vout >= 0 && L.vout != null ? q(`<b>${nm(L.vout)}</b> got the most votes and is out. ${nm(L.vout)} was… a <b>${role(L.vout)}</b>!`) + (L.ph === "over" ? "" : q(`${nm(L.vout)}, please stay quiet from now on.`))
+    : q("Nobody voted, so nobody is out today.");
+  const roles = () => { // call every role that was dealt, even if they are out, so the call itself gives nothing away
+    const r = ["Werewolves", cnt("S") ? (cnt("S") > 1 ? "Seers" : "Seer") : "", cnt("D") ? (cnt("D") > 1 ? "Doctors" : "Doctor") : ""].filter(Boolean);
+    return r.length > 1 ? r.slice(0, -1).join(", ") + " and " + r[r.length - 1] : r[0]; };
+  const night = () => q(`Night falls. Everyone, close your eyes and put your heads down.`)
+    + q(`${roles()}, make your choice on your phone${L.nt ? " before the timer runs out" : ""}.`)
+    + note(L.nt ? `Night ${L.r}: wait for the clock. When all picks are in you can tap “Resolve the night”; at 0 it resolves by itself.` : `Night ${L.r}: when all picks are in, tap “Resolve the night”.`);
   let h = "";
-  if (L.ph === "lobby") h = q("Welcome to Werewolf! Some of you are secretly werewolves. Everyone else is in the village and must find them.")
-    + q("When the game starts, check your phone for your secret role. Don't show anyone!")
-    + q("Every night everyone closes their eyes. The werewolves pick someone to eliminate. A Seer can check if one person is a werewolf. A Doctor can protect one person. Be quick: the night has a time limit!")
-    + q("Every morning I'll tell you who was eliminated. Then you discuss and vote someone out.")
-    + q("The village wins when all werewolves are out. The werewolves win when they are as many as the villagers.")
-    + q("If you are out, stay quiet and give no hints. Your phone tells you what to tap. Let's play!")
+  if (L.ph === "lobby") h = sec("Opening: read once to explain the game")
+    + q("Welcome to Werewolf! We're a village, but some of us are secretly werewolves.")
+    + q("In a moment, look at your phone to see your secret role, and don't show anyone.")
+    + q("<b>Werewolves</b> want to eliminate the villagers without getting caught.")
+    + q("<b>Villagers</b> want to find the werewolves and vote them out.")
+    + q("The <b>Seer</b> can check one person each night to see if they're a werewolf.")
+    + q("The <b>Doctor</b> can protect one person each night from the werewolves.")
+    + q(`Every night, everyone closes their eyes and the special roles act on their phones${(L.nt ?? 60) ? ", with a time limit" : ""}. In the morning I'll tell you what happened.`)
+    + q("Then we discuss and vote on our phones for who we think is a werewolf. The person with the most votes is out. Everyone can see who voted for whom.")
+    + q("Players who are out can't talk or give hints.")
+    + q("The villagers win when every werewolf is gone. The werewolves win when they match the villagers in number. Let's play!")
     + note("Wait until the people you want are in the lobby, then deal the roles.");
-  else if (L.ph === "night") h = (L.r > 1 && L.msg ? q(esc(L.msg.replace(/🌙.*$/, "").trim())) : "") + q(`Night ${L.r}. Everyone, close your eyes and keep your phones down.`)
-    + (L.nt ? q(`You have ${L.nt} seconds tonight. When the time is up, phones lock.`) : "")
-    + q("Werewolves, open your eyes. Choose your victim on your phone, then close your eyes.")
-    + (has("S") ? q(`${cnt("S") > 1 ? "Seers" : "Seer"}, open your eyes. Tap one person to see if they are a werewolf. Then close your eyes.`) : "")
-    + (has("D") ? q(`${cnt("D") > 1 ? "Doctors" : "Doctor"}, open your eyes. Tap one person to protect tonight. Then close your eyes.`) : "")
-    + note(L.nt ? "When all night picks are in, tap “Resolve the night”. If time runs out, the night resolves by itself." : "Give them a moment. When all night picks are in, tap “Resolve the night”.");
-  else if (L.ph === "day") h = q("Everyone, open your eyes!") + q(esc(L.msg))
-    + (wfTalk(L) > 0 ? q(`You have ${Math.ceil(wfTalk(L) / 60)} minute${wfTalk(L) > 60 ? "s" : ""} to discuss. Who do you think is a werewolf? Why?`) + note("Voting opens on their phones when the timer ends.")
-      : q("Time to vote! On your phone, tap who you think is the werewolf. Everyone can see who votes for whom. The most votes is out.") + note("When everyone has voted, tap “Count the votes”, then read the result."));
-  else if (L.ph === "over") h = q(esc(L.msg)) + q("Thanks for playing! Everyone's roles are now on your phone, and your gift number is unlocked.");
+  else if (L.ph === "night") h = (L.r > 1 ? sec("Vote result") + voteOut() : sec("Roles are dealt") + q("Look at your phone now to see your secret role. Don't show anyone!"))
+    + sec(`Night ${L.r}`) + night();
+  else if (L.ph === "day") h = sec(`Morning ${L.r}`) + q("Everyone, open your eyes!") + morning()
+    + sec("Vote") + (wfTalk(L) > 0 ? q(`Time to discuss. Who's acting suspicious? You have ${Math.ceil(wfTalk(L) / 60)} minute${wfTalk(L) > 60 ? "s" : ""}. When the timer ends, vote on your phone.`) + note("Voting opens on their phones when the timer ends.")
+      : q("Time to vote! On your phone, tap who you think is a werewolf. The most votes is out.") + note("When everyone has voted, tap “Count the votes”. Then read the vote result that appears here."));
+  else if (L.ph === "over") { const d = L.dead || [], last = d[d.length - 1], byVote = last != null && (L.how || {})[last] === "vote";
+    h = (byVote ? sec("Vote result") + voteOut() : last != null || L.nv != null ? sec("Morning") + q("Everyone, open your eyes!") + morning() : "")
+      + sec("End") + q(`Game over! The <b>${L.win === "wolves" ? "werewolves" : "villagers"}</b> win!`)
+      + (R ? q(`The werewolves were: <b>${(L.pl || []).filter(i => R[i] === "W").map(nm).join(", ")}</b>.`) : "")
+      + q("Thanks for playing! Everyone's roles are now on your phone, and your gift number is unlocked."); }
   return h ? `<div class="card" style="background:#fff;margin-top:12px"><h2>🎙 Moderator: read aloud</h2>${h}</div>` : "";
 }
 // Lobby presence: each phone with Wolf Games open checks in every ~12 s (a small "taps" entry with a time).
