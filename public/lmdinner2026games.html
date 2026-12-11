@@ -814,11 +814,11 @@ function wfScript(L, R, acts){
   return h ? `<div class="card" style="background:#fff;margin-top:12px"><h2>🎙 Moderator: read aloud</h2>${h}</div>` : "";
 }
 // Lobby presence: each phone with Wolf Games open checks in every ~12 s (a small "taps" entry with a time).
-// A player is "In" only if their check-in changed in the last 30 s, timed by THIS phone's clock, so clocks
+// A player stays "In" until they have been away for 10 minutes (no new check-in), timed by THIS phone's clock, so clocks
 // that are off between phones don't matter. Old entries from closed tabs drop out on their own.
-const SEEN = {};
-const wfHere = k => { const v = LV.taps[k]; if (!v || !v.t || Math.abs(Date.now() - v.t) > 600000) return false;
-  const s = SEEN[k]; if (!s || s[0] !== v.t) SEEN[k] = [v.t, Date.now()]; return Date.now() - SEEN[k][1] < 30000; };
+const SEEN = {}, WF_AWAY = 600000;   // 10 minutes away = ❌ not in
+const wfHere = k => { const v = LV.taps[k]; if (!v || !v.t || Math.abs(Date.now() - v.t) > WF_AWAY + 60000) return false;
+  const s = SEEN[k]; if (!s || s[0] !== v.t) SEEN[k] = [v.t, Date.now()]; return Date.now() - SEEN[k][1] < WF_AWAY; };
 const wfJoined = L => (L.pl || []).filter(i => wfHere("j" + L.gid + "_" + i));
 let WBEAT = 0;
 function wfBeat(){ const L = LV.cfg.live || {}, ME = me ? CONFIG.names.indexOf(me) : -1;
